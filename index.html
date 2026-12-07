@@ -456,6 +456,45 @@
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
   .empty-state { text-align: center; padding: 24px 14px; color: var(--muted); font-size: 13px; }
+  /* STRUKTURA CZYNNOSCI - 3 RÓWNE KOLUMNY (NAZWA | GODZINY | DNI) */
+  .legend-row-grid {
+    display: grid;
+    grid-template-columns: minmax(110px, 1fr) minmax(110px, auto) 68px;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 11px;
+    border-radius: 10px;
+    background: var(--glass);
+    border: 1px solid var(--border);
+    font-size: 12.5px;
+  }
+  .legend-row-head {
+    background: transparent;
+    border: none;
+    padding: 2px 11px 4px;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--muted);
+  }
+  .legend-days-col {
+    text-align: right;
+    font-weight: 800;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .legend-hours-col {
+    text-align: right;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .transit-row {
+    padding: 9px 10px;
+    border-radius: 12px;
+    background: var(--glass-input);
+    border: 1px solid var(--border);
+    margin-bottom: 7px;
+  }
+
   /* IMPORT EXCEL / ZDJĘCIE AI */
   .import-drop {
     padding: 18px 14px; border-radius: 16px;
@@ -657,18 +696,27 @@
       <div class="row-3">
         <div class="field">
           <label>Kraj docelowy</label>
-          <select id="tripCountry" class="input" onchange="onTripCountryChange()">
-            <option value="DE">Niemcy (49 EUR)</option>
-            <option value="CZ">Czechy (41 EUR)</option>
-            <option value="AT">Austria (57 EUR)</option>
-            <option value="NL">Holandia (50 EUR)</option>
-            <option value="FR">Francja (55 EUR)</option>
-            <option value="ES">Hiszpania (50 EUR)</option>
-            <option value="IT">Włochy (53 EUR)</option>
-            <option value="BE">Belgia (55 EUR)</option>
-            <option value="CH">Szwajcaria (88 CHF)</option>
-            <option value="GB">Wielka Brytania (45 GBP)</option>
-            <option value="CUSTOM">Inny kraj (własna stawka)</option>
+          <select id="tripCountry" class="input" onchange="onTripCountryChange(true)">
+            <optgroup label="Sąsiedzi Polski (granica bezpośrednia)">
+              <option value="DE">Niemcy (49 EUR)</option>
+              <option value="CZ">Czechy (41 EUR)</option>
+              <option value="SK">Słowacja (47 EUR)</option>
+              <option value="UA">Ukraina (41 EUR)</option>
+              <option value="BY">Białoruś (42 EUR)</option>
+              <option value="LT">Litwa (45 EUR)</option>
+              <option value="RU">Rosja (48 EUR)</option>
+            </optgroup>
+            <optgroup label="Pozostałe kraje Europy (tranzyt / lot)">
+              <option value="AT">Austria (57 EUR)</option>
+              <option value="FR">Francja (55 EUR)</option>
+              <option value="GB">Wielka Brytania (45 GBP)</option>
+              <option value="NL">Holandia (50 EUR)</option>
+              <option value="BE">Belgia (55 EUR)</option>
+              <option value="CH">Szwajcaria (88 CHF)</option>
+              <option value="IT">Włochy (53 EUR)</option>
+              <option value="ES">Hiszpania (50 EUR)</option>
+              <option value="CUSTOM">Inny kraj (własna stawka)</option>
+            </optgroup>
           </select>
         </div>
         <div class="field"><label>Dieta zagr. / doba</label><input type="number" step="0.5" id="tripForeignRate" class="input num" value="49" oninput="recalcTripPreview()" /></div>
@@ -711,39 +759,35 @@
     <div id="tripBordersWrap" style="display:none;">
       <div class="route-step" style="border-color:var(--accent);">
         <div class="route-step-title">
-          <span>2. Przekroczenie granicy (wyjazd z Polski)</span>
+          <span id="tripBorderOutTitle">2. Przekroczenie granicy Polski (wyjazd)</span>
           <button type="button" class="btn btn-primary btn-sm" onclick="stampBorderNow('out')">Przekraczam granicę teraz (GPS)</button>
         </div>
-        <div class="scroll-row" style="margin-bottom:7px;">
-          <button type="button" class="chip" onclick="pickBorderCity('out','Świecko')">Świecko</button>
-          <button type="button" class="chip" onclick="pickBorderCity('out','Olszyna')">Olszyna</button>
-          <button type="button" class="chip" onclick="pickBorderCity('out','Jędrzychowice')">Jędrzychowice</button>
-          <button type="button" class="chip" onclick="pickBorderCity('out','Słubice')">Słubice</button>
-          <button type="button" class="chip" onclick="pickBorderCity('out','Kołbaskowo')">Kołbaskowo</button>
-          <button type="button" class="chip" onclick="pickBorderCity('out','Cieszyn')">Cieszyn</button>
-        </div>
+        <div class="scroll-row" id="tripBorderOutChips" style="margin-bottom:7px;"></div>
         <div class="row-3">
-          <div class="field" style="margin:0;"><label>Miejscowość graniczna (wyjazd)</label><input type="text" id="tripBorderOutCity" class="input" placeholder="np. Świecko" /></div>
+          <div class="field" style="margin:0;"><label>Miejscowość graniczna (wyjazd z PL)</label><input type="text" id="tripBorderOutCity" class="input" placeholder="np. Świecko" /></div>
           <div class="field" style="margin:0;"><label>Data granicy (wyjazd)</label><input type="date" id="tripBorderOutDate" class="input" onchange="recalcTripPreview()" /></div>
           <div class="field" style="margin:0;"><label>Godzina granicy (wyjazd)</label><input type="time" id="tripBorderOutTime" class="input" value="08:30" onchange="recalcTripPreview()" /></div>
         </div>
       </div>
 
+      <div class="route-step" id="tripTransitStep" style="border-style:dashed;border-color:var(--accent);">
+        <div class="route-step-title">
+          <span>2b. Kolejne przejścia graniczne / tranzyt (opcjonalnie)</span>
+          <button type="button" class="btn btn-soft btn-sm" onclick="addTransitBorderRow('','out')">+ Dodaj przejście</button>
+        </div>
+        <div class="card-sub" id="tripTransitHint" style="margin-bottom:6px;">W trasach tranzytowych (np. do Austrii, Francji, Wielkiej Brytanii) możesz dodać kolejne granice z datą i godziną - trafią na wydruk PDF.</div>
+        <div class="scroll-row" id="tripTransitChips" style="margin-bottom:8px;"></div>
+        <div id="tripTransitList"></div>
+      </div>
+
       <div class="route-step" style="border-color:var(--accent);">
         <div class="route-step-title">
-          <span>3. Przekroczenie granicy (powrót do Polski)</span>
+          <span id="tripBorderInTitle">3. Przekroczenie granicy Polski (powrót)</span>
           <button type="button" class="btn btn-primary btn-sm" onclick="stampBorderNow('in')">Przekraczam granicę teraz (GPS)</button>
         </div>
-        <div class="scroll-row" style="margin-bottom:7px;">
-          <button type="button" class="chip" onclick="pickBorderCity('in','Świecko')">Świecko</button>
-          <button type="button" class="chip" onclick="pickBorderCity('in','Olszyna')">Olszyna</button>
-          <button type="button" class="chip" onclick="pickBorderCity('in','Jędrzychowice')">Jędrzychowice</button>
-          <button type="button" class="chip" onclick="pickBorderCity('in','Słubice')">Słubice</button>
-          <button type="button" class="chip" onclick="pickBorderCity('in','Kołbaskowo')">Kołbaskowo</button>
-          <button type="button" class="chip" onclick="pickBorderCity('in','Cieszyn')">Cieszyn</button>
-        </div>
+        <div class="scroll-row" id="tripBorderInChips" style="margin-bottom:7px;"></div>
         <div class="row-3">
-          <div class="field" style="margin:0;"><label>Miejscowość graniczna (powrót)</label><input type="text" id="tripBorderInCity" class="input" placeholder="np. Świecko" /></div>
+          <div class="field" style="margin:0;"><label>Miejscowość graniczna (powrót do PL)</label><input type="text" id="tripBorderInCity" class="input" placeholder="np. Świecko" /></div>
           <div class="field" style="margin:0;"><label>Data granicy (powrót)</label><input type="date" id="tripBorderInDate" class="input" onchange="recalcTripPreview()" /></div>
           <div class="field" style="margin:0;"><label>Godzina granicy (powrót)</label><input type="time" id="tripBorderInTime" class="input" value="18:00" onchange="recalcTripPreview()" /></div>
         </div>
@@ -878,7 +922,6 @@
       <button type="button" class="seg-btn" id="impTabPhotoBtn" onclick="setImportTab('photo')">Zdjęcie / Zrzut ekranu (AI)</button>
     </div>
 
-    <!-- PANEL EXCEL / CSV -->
     <div id="impPanelExcel">
       <div class="import-drop">
         <div style="font-size:14px;font-weight:800;margin-bottom:4px;">Wgraj swój plik Excel (.xlsx, .xls) lub CSV</div>
@@ -890,7 +933,6 @@
       </div>
     </div>
 
-    <!-- PANEL ZDJĘCIE AI -->
     <div id="impPanelPhoto" style="display:none;">
       <div class="import-drop">
         <div style="font-size:14px;font-weight:800;margin-bottom:4px;">Skanuj zdjęcie grafiku, tabeli lub zrzut ekranu (AI)</div>
@@ -926,7 +968,6 @@
 
     <div id="impStatusBox" class="import-status"></div>
 
-    <!-- PODGLĄD I WERYFIKACJA PRZED ZAPISEM -->
     <div id="impPreviewWrap" style="display:none;">
       <div class="list-row" style="margin-bottom:8px;flex-wrap:wrap;">
         <div>
@@ -993,6 +1034,7 @@ let fbUnsub = null;
 let fbPushTimer = null;
 let fbApplyingRemote = false;
 let fbClientId = 'wt_' + Math.random().toString(36).slice(2, 9);
+let pendingAutoCloudPush = false;
 
 const THEMES = {
   light: [
@@ -1014,23 +1056,93 @@ const THEMES = {
 };
 
 const FOREIGN_RATES = {
-  DE: { name: 'Niemcy', rate: 49, currency: 'EUR' },
-  CZ: { name: 'Czechy', rate: 41, currency: 'EUR' },
-  AT: { name: 'Austria', rate: 57, currency: 'EUR' },
-  NL: { name: 'Holandia', rate: 50, currency: 'EUR' },
-  FR: { name: 'Francja', rate: 55, currency: 'EUR' },
-  ES: { name: 'Hiszpania', rate: 50, currency: 'EUR' },
-  IT: { name: 'Włochy', rate: 53, currency: 'EUR' },
-  BE: { name: 'Belgia', rate: 55, currency: 'EUR' },
-  CH: { name: 'Szwajcaria', rate: 88, currency: 'CHF' },
-  GB: { name: 'Wielka Brytania', rate: 45, currency: 'GBP' },
-  CUSTOM: { name: 'Inny kraj', rate: 50, currency: 'EUR' }
+  DE: {
+    name: 'Niemcy', rate: 49, currency: 'EUR', direct: true,
+    plBorders: ['Świecko', 'Olszyna', 'Jędrzychowice', 'Słubice', 'Kołbaskowo', 'Zgorzelec'],
+    transitBorders: []
+  },
+  CZ: {
+    name: 'Czechy', rate: 41, currency: 'EUR', direct: true,
+    plBorders: ['Gorzyczki', 'Cieszyn', 'Kudowa-Słone', 'Jakuszyce', 'Chałupki', 'Głuchołazy'],
+    transitBorders: []
+  },
+  SK: {
+    name: 'Słowacja', rate: 47, currency: 'EUR', direct: true,
+    plBorders: ['Barwinek', 'Chyżne', 'Zwardoń', 'Korbielów', 'Łysa Polana', 'Piwniczna'],
+    transitBorders: []
+  },
+  UA: {
+    name: 'Ukraina', rate: 41, currency: 'EUR', direct: true,
+    plBorders: ['Korczowa', 'Medyka', 'Dorohusk', 'Hrebenne', 'Zosin', 'Budomierz'],
+    transitBorders: []
+  },
+  BY: {
+    name: 'Białoruś', rate: 42, currency: 'EUR', direct: true,
+    plBorders: ['Terespol', 'Kukuryki', 'Bobrowniki', 'Kuźnica'],
+    transitBorders: []
+  },
+  LT: {
+    name: 'Litwa', rate: 45, currency: 'EUR', direct: true,
+    plBorders: ['Budzisko', 'Ogrodniki'],
+    transitBorders: []
+  },
+  RU: {
+    name: 'Rosja', rate: 48, currency: 'EUR', direct: true,
+    plBorders: ['Bezledy', 'Grzechotki', 'Gołdap'],
+    transitBorders: []
+  },
+  AT: {
+    name: 'Austria', rate: 57, currency: 'EUR', direct: false,
+    plBorders: ['Gorzyczki (PL/CZ)', 'Cieszyn (PL/CZ)', 'Kudowa-Słone (PL/CZ)', 'Zwardoń (PL/SK)', 'Jędrzychowice (PL/DE)'],
+    transitBorders: ['Mikulov / Drasenhofen (CZ/AT)', 'Hatě / Kleinhaugsdorf (CZ/AT)', 'Dolní Dvořiště / Wullowitz (CZ/AT)', 'Jarovce / Kittsee (SK/AT)', 'Suben / Passau (DE/AT)']
+  },
+  FR: {
+    name: 'Francja', rate: 55, currency: 'EUR', direct: false,
+    plBorders: ['Świecko (PL/DE)', 'Olszyna (PL/DE)', 'Jędrzychowice (PL/DE)', 'Zgorzelec (PL/DE)'],
+    transitBorders: ['Kehl / Strasbourg (DE/FR)', 'Saarbrücken / Forbach (DE/FR)', 'Weil am Rhein / Mulhouse (DE/FR)', 'Perl / Schengen (DE/LU/FR)']
+  },
+  GB: {
+    name: 'Wielka Brytania', rate: 45, currency: 'GBP', direct: false,
+    plBorders: ['Świecko (PL/DE)', 'Olszyna (PL/DE)', 'Lotnisko Poznań-Ławica', 'Lotnisko Wrocław', 'Lotnisko Warszawa'],
+    transitBorders: ['Calais / Dover (Eurotunnel / prom)', 'Dunkierka / Dover (FR/GB)', 'Hoek van Holland / Harwich (NL/GB)', 'Lotnisko Londyn (LHR/STN/LTN)']
+  },
+  NL: {
+    name: 'Holandia', rate: 50, currency: 'EUR', direct: false,
+    plBorders: ['Świecko (PL/DE)', 'Olszyna (PL/DE)', 'Kołbaskowo (PL/DE)'],
+    transitBorders: ['Bad Bentheim / Oldenzaal (DE/NL)', 'Elten / Zevenaar (DE/NL)', 'Venlo / Kaldenkirchen (DE/NL)']
+  },
+  BE: {
+    name: 'Belgia', rate: 55, currency: 'EUR', direct: false,
+    plBorders: ['Świecko (PL/DE)', 'Olszyna (PL/DE)', 'Jędrzychowice (PL/DE)'],
+    transitBorders: ['Aachen / Lichtenbusch (DE/BE)', 'Steinebrück / Sankt Vith (DE/BE)']
+  },
+  CH: {
+    name: 'Szwajcaria', rate: 88, currency: 'CHF', direct: false,
+    plBorders: ['Świecko (PL/DE)', 'Olszyna (PL/DE)', 'Jędrzychowice (PL/DE)'],
+    transitBorders: ['Basel / Weil am Rhein (DE/CH)', 'Konstanz / Kreuzlingen (DE/CH)', 'Schaffhausen / Thayngen (DE/CH)']
+  },
+  IT: {
+    name: 'Włochy', rate: 53, currency: 'EUR', direct: false,
+    plBorders: ['Gorzyczki (PL/CZ)', 'Cieszyn (PL/CZ)', 'Jędrzychowice (PL/DE)', 'Świecko (PL/DE)'],
+    transitBorders: ['Mikulov / Drasenhofen (CZ/AT)', 'Tarvisio / Arnoldstein (AT/IT)', 'Brenner / Brennero (AT/IT)', 'Chiasso (CH/IT)']
+  },
+  ES: {
+    name: 'Hiszpania', rate: 50, currency: 'EUR', direct: false,
+    plBorders: ['Świecko (PL/DE)', 'Olszyna (PL/DE)', 'Lotnisko Poznań-Ławica', 'Lotnisko Wrocław', 'Lotnisko Warszawa'],
+    transitBorders: ['Kehl / Strasbourg (DE/FR)', 'La Jonquera / Le Perthus (FR/ES)', 'Irún / Hendaye (FR/ES)']
+  },
+  CUSTOM: {
+    name: 'Inny kraj', rate: 50, currency: 'EUR', direct: false,
+    plBorders: ['Świecko', 'Gorzyczki', 'Barwinek', 'Korczowa', 'Terespol', 'Budzisko', 'Bezledy', 'Lotnisko Poznań-Ławica'],
+    transitBorders: []
+  }
 };
 
 const DEFAULT_ACTIVITIES = [
   { id: 'office', name: 'W biurze', mode: 'work', color: '#1e428a', executive: true },
   { id: 'homeoffice', name: 'HomeOffice', mode: 'work', color: '#d97706', quota: 'homeoffice', executive: true },
   { id: 'vacation', name: 'Urlop', mode: 'paid_leave', color: '#16a34a', quota: 'vacation', executive: true },
+  { id: 'vacation_on_demand', name: 'Urlop na żądanie', mode: 'paid_leave', color: '#06b6d4', quota: 'vacation', onDemand: true, executive: true },
   { id: 'trip_pl', name: 'Podróż służbowa krajowa', mode: 'trip', color: '#0284c7', executive: true },
   { id: 'trip_abroad', name: 'Podróż służbowa zagraniczna', mode: 'trip', color: '#7c3aed', executive: true },
   { id: 'holiday_comp', name: 'Urlop za Święto', mode: 'paid_leave', color: '#0f766e', quota: 'holiday_comp', executive: true },
@@ -1121,6 +1233,7 @@ function defaultState() {
       resetBalanceOnFlex: false,
       initialBalance: 0,
       trackingStartDate: '2026-01-19',
+      balanceScope: 'monthly',
       preseed2026Applied: false,
       countEmptyPastWorkdays: false,
       defaultBreakMin: 0,
@@ -1148,6 +1261,18 @@ function defaultState() {
   };
 }
 
+function mergeDefaultActivities(savedActs) {
+  if (!Array.isArray(savedActs) || !savedActs.length) return DEFAULT_ACTIVITIES.map(a => ({ ...a }));
+  const out = savedActs.map(a => ({ ...a }));
+  if (!out.some(a => a.id === 'vacation_on_demand')) {
+    const vacIdx = out.findIndex(a => a.id === 'vacation');
+    const item = { ...DEFAULT_ACTIVITIES.find(a => a.id === 'vacation_on_demand') };
+    if (vacIdx !== -1) out.splice(vacIdx + 1, 0, item);
+    else out.push(item);
+  }
+  return out;
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(WT_STORAGE_KEY);
@@ -1160,7 +1285,7 @@ function loadState() {
         profile: { ...d.profile, ...(p.profile || {}) },
         settings: { ...d.settings, ...(p.settings || {}) },
         yearQuotas: { ...d.yearQuotas, ...(p.yearQuotas || {}) },
-        activities: Array.isArray(p.activities) && p.activities.length ? p.activities : d.activities,
+        activities: mergeDefaultActivities(p.activities),
         templates: Array.isArray(p.templates) && p.templates.length ? p.templates : d.templates,
         days: p.days && typeof p.days === 'object' ? p.days : {},
         trips: Array.isArray(p.trips) ? p.trips : []
@@ -1178,10 +1303,12 @@ let ui = {
   monthIdx: new Date().getMonth(),
   reportPeriod: 'monthly', // weekly | monthly | quarterly | yearly
   reportYear: new Date().getFullYear(),
-  reportChart: 'soll_ist', // soll_ist | balance | cumulative | activities
+  reportMonth: 'all', // 'all' | 0..11
+  reportChart: 'soll_ist', // soll_ist | balance | cumulative | activities | vacations | homeoffice | sick | trips
   tripFilter: 'all',
   tripModalType: 'pl',
   draftTripExpenses: [],
+  draftTransitBorders: [],
   draftExpPhoto: '',
   confirmFn: null,
   liveClockInterval: null,
@@ -1443,12 +1570,23 @@ function calcDayStats(iso) {
   };
 }
 
-function buildCumulativeMap(upToIso = null) {
+function setBalanceScope(scope) {
+  state.settings.balanceScope = scope === 'yearly' ? 'yearly' : 'monthly';
+  saveState();
+  renderAll();
+  showToast(state.settings.balanceScope === 'yearly'
+    ? 'Saldo skumulowane: skala roczna (narastająco)'
+    : 'Saldo skumulowane: miesięczne (zerowane co miesiąc)');
+}
+
+function buildCumulativeMap(upToIso = null, scopeOverride = null) {
   const today = todayISO(0);
   const limitIso = upToIso || today;
+  const scope = scopeOverride || state.settings.balanceScope || 'monthly';
   const trackStart = state.settings.trackingStartDate || '2026-01-01';
   const flexDate = state.settings.flexStartDate || '';
   const resetFlex = Boolean(state.settings.resetBalanceOnFlex);
+  const initBal = Number(state.settings.initialBalance || 0);
 
   const dateSet = new Set(Object.keys(state.days));
   if (state.settings.countEmptyPastWorkdays && trackStart <= limitIso) {
@@ -1465,11 +1603,29 @@ function buildCumulativeMap(upToIso = null) {
   }
 
   const sorted = [...dateSet].filter(d => d <= limitIso).sort();
-  let running = Number(state.settings.initialBalance || 0);
+  const limitYM = limitIso.slice(0, 7);
+  const limitYear = limitIso.slice(0, 4);
+  const startYear = trackStart.slice(0, 4);
+
+  let running = 0;
+  let prevPeriod = '';
   let flexResetDone = false;
+  let initApplied = false;
   const map = {};
 
   sorted.forEach(iso => {
+    const periodKey = scope === 'monthly' ? iso.slice(0, 7) : iso.slice(0, 4);
+    if (periodKey !== prevPeriod) {
+      running = 0;
+      if (!initApplied && scope === 'yearly' && iso.slice(0, 4) === startYear) {
+        running = initBal;
+        initApplied = true;
+      } else if (!initApplied && scope === 'monthly' && iso.slice(0, 7) === trackStart.slice(0, 7)) {
+        running = initBal;
+        initApplied = true;
+      }
+      prevPeriod = periodKey;
+    }
     if (resetFlex && flexDate && !flexResetDone && iso >= flexDate) {
       running = 0;
       flexResetDone = true;
@@ -1481,7 +1637,17 @@ function buildCumulativeMap(upToIso = null) {
     map[iso] = Number(running.toFixed(4));
   });
 
-  return { map, finalBalance: Number(running.toFixed(4)) };
+  // Jeśli w bieżącym miesiącu/roku (do limitIso) nie było jeszcze wpisu, końcowe saldo tego okresu to 0 (lub initBal dla startowego roku)
+  let finalBalance = 0;
+  if (scope === 'monthly') {
+    const inCurM = sorted.filter(d => d.slice(0, 7) === limitYM);
+    finalBalance = inCurM.length ? map[inCurM[inCurM.length - 1]] : 0;
+  } else {
+    const inCurY = sorted.filter(d => d.slice(0, 4) === limitYear);
+    finalBalance = inCurY.length ? map[inCurY[inCurY.length - 1]] : (limitYear === startYear ? initBal : 0);
+  }
+
+  return { map, finalBalance: Number((finalBalance || 0).toFixed(4)), scope };
 }
 
 function getYearQuota(year) {
@@ -1499,8 +1665,10 @@ function calcYearQuotasSummary(year, upToMonthIdx = 11) {
   const satCount = hols.satHolidays.length;
 
   let vacUsedYear = 0, vacUsedMonth = 0;
+  let vacOnDemandYear = 0, vacOnDemandMonth = 0;
   let hoUsedYear = 0, hoUsedMonth = 0;
   let holCompUsedYear = 0, holCompUsedMonth = 0;
+  let sickUsedYear = 0, sickUsedMonth = 0;
   let weekendWorkDays = 0, weekendWorkHours = 0;
 
   const targetYM = `${year}-${String(upToMonthIdx + 1).padStart(2, '0')}`;
@@ -1510,9 +1678,13 @@ function calcYearQuotasSummary(year, upToMonthIdx = 11) {
     const st = calcDayStats(iso);
     const inMonth = iso.startsWith(targetYM);
     const segs = st.segments;
-    if (segs.some(s => s.activityId === 'vacation')) {
+    if (segs.some(s => s.activityId === 'vacation' || s.activityId === 'vacation_on_demand')) {
       vacUsedYear += 1;
       if (inMonth) vacUsedMonth += 1;
+    }
+    if (segs.some(s => s.activityId === 'vacation_on_demand')) {
+      vacOnDemandYear += 1;
+      if (inMonth) vacOnDemandMonth += 1;
     }
     if (segs.some(s => s.activityId === 'homeoffice')) {
       hoUsedYear += 1;
@@ -1521,6 +1693,10 @@ function calcYearQuotasSummary(year, upToMonthIdx = 11) {
     if (segs.some(s => s.activityId === 'holiday_comp')) {
       holCompUsedYear += 1;
       if (inMonth) holCompUsedMonth += 1;
+    }
+    if (segs.some(s => s.activityId === 'sick')) {
+      sickUsedYear += 1;
+      if (inMonth) sickUsedMonth += 1;
     }
     if (st.isWeekendOrHolidayWork) {
       weekendWorkDays += 1;
@@ -1545,8 +1721,10 @@ function calcYearQuotasSummary(year, upToMonthIdx = 11) {
 
   return {
     vacCarry, vacCur, vacSollTotal, vacUsedYear, vacUsedMonth, carryLeft, curUsed, vacRemaining,
+    vacOnDemandYear, vacOnDemandMonth, vacOnDemandRemaining: Math.max(0, 4 - vacOnDemandYear),
     hoSoll, hoUsedYear, hoUsedMonth, hoRemaining,
     holCompSoll, satHolidays: hols.satHolidays, holCompUsedYear, holCompUsedMonth, holCompRemaining,
+    sickUsedYear, sickUsedMonth,
     weekendWorkDays, weekendWorkHours
   };
 }
@@ -1727,6 +1905,7 @@ function handleAutoUrlTrigger() {
       return;
     }
     ui.selectedDate = todayISO(0);
+    pendingAutoCloudPush = true;
     if (act === 'checkin') handleCheckIn(true);
     else if (act === 'checkout') handleCheckOut(true);
     window.history.replaceState({}, document.title, window.location.pathname);
@@ -1818,7 +1997,8 @@ function renderDaily() {
   const el = document.getElementById('view-daily');
   const iso = ui.selectedDate;
   const st = calcDayStats(iso);
-  const cum = buildCumulativeMap(todayISO(0));
+  const cumMonth = buildCumulativeMap(todayISO(0), 'monthly');
+  const cumYear = buildCumulativeMap(todayISO(0), 'yearly');
   const isFlex = isFlexModeOnDate(iso);
   const runningSeg = st.segments.find(s => s.start && !s.end && getActivity(s.activityId).mode === 'work');
 
@@ -1974,9 +2154,9 @@ function renderDaily() {
               <span class="sub num">Norma: ${fmtDec(st.target)} h</span>
             </div>
             <div class="kpi-box">
-              <small>Skumulowane saldo (do dziś)</small>
-              <strong class="num ${cum.finalBalance >= 0 ? 'text-ok' : 'text-danger'}">${fmtSignedDec(cum.finalBalance)}</strong>
-              <span class="sub num">${fmtHM(cum.finalBalance)}</span>
+              <small>Saldo miesiąca / roku (Σ)</small>
+              <strong class="num ${cumMonth.finalBalance >= 0 ? 'text-ok' : 'text-danger'}">${fmtSignedDec(cumMonth.finalBalance)}</strong>
+              <span class="sub num">Rok: <strong class="${cumYear.finalBalance >= 0 ? 'text-ok' : 'text-danger'}">${fmtSignedDec(cumYear.finalBalance)}</strong></span>
             </div>
             <div class="kpi-box">
               <small>Weekendy i święta (${iso.slice(0,4)})</small>
@@ -2036,7 +2216,10 @@ function renderMonth() {
   const daysInMonth = new Date(y, m + 1, 0).getDate();
   const today = todayISO(0);
   const lastDayIso = `${y}-${String(m + 1).padStart(2, '0')}-${String(daysInMonth).padStart(2, '0')}`;
-  const cumData = buildCumulativeMap(lastDayIso > today ? today : lastDayIso);
+  const effEndIso = lastDayIso > today ? today : lastDayIso;
+  const balScope = state.settings.balanceScope || 'monthly';
+  const cumData = buildCumulativeMap(effEndIso, balScope);
+  const cumYearData = buildCumulativeMap(effEndIso, 'yearly');
   const yq = calcYearQuotasSummary(y, m);
 
   let workingDaysCount = 0;
@@ -2108,11 +2291,19 @@ function renderMonth() {
         </div>
       </div>
 
+      <div class="list-row" style="margin-bottom:10px;padding:8px 12px;flex-wrap:wrap;">
+        <div style="font-size:12px;font-weight:700;color:var(--muted);">Skumulowana różnica (kolumna Skum. Σ):</div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="chip ${balScope==='monthly'?'active':''}" onclick="setBalanceScope('monthly')">Miesięczna (zerowana co mies.)</button>
+          <button type="button" class="chip ${balScope==='yearly'?'active':''}" onclick="setBalanceScope('yearly')">Roczna (narastająco cały rok)</button>
+        </div>
+      </div>
+
       <div class="kpi-grid-4" style="margin-bottom:12px;">
         <div class="kpi-box"><small>Przepracowano (IST)</small><strong class="num">${fmtDec(sumIst)} h</strong><span class="sub num">${fmtHM(sumIst)}</span></div>
         <div class="kpi-box"><small>Wymiar miesiąca (SOLL)</small><strong class="num">${fmtDec(sumSoll)} h</strong><span class="sub">${workingDaysCount} dni roboczych</span></div>
-        <div class="kpi-box"><small>Bilans za miesiąc</small><strong class="num ${sumDiff >= 0 ? 'text-ok' : 'text-danger'}">${fmtSignedDec(sumDiff)}</strong><span class="sub">Tylko dni rozliczone</span></div>
-        <div class="kpi-box"><small>Skumulowana różnica</small><strong class="num ${(lastKnownCum||0) >= 0 ? 'text-ok' : 'text-danger'}">${lastKnownCum !== null ? fmtSignedDec(lastKnownCum) : '0,00 h'}</strong><span class="sub">Narastająco</span></div>
+        <div class="kpi-box"><small>Bilans za miesiąc</small><strong class="num ${sumDiff >= 0 ? 'text-ok' : 'text-danger'}">${fmtSignedDec(sumDiff)}</strong><span class="sub">Zeruje się od 1. dnia mies.</span></div>
+        <div class="kpi-box"><small>Saldo narastające (${balScope==='yearly' ? 'rok ' + y : 'miesiąc'})</small><strong class="num ${(balScope==='yearly' ? cumYearData.finalBalance : sumDiff) >= 0 ? 'text-ok' : 'text-danger'}">${fmtSignedDec(balScope==='yearly' ? cumYearData.finalBalance : sumDiff)}</strong><span class="sub num">${balScope==='yearly' ? 'Miesiąc: ' + fmtSignedDec(sumDiff) : 'Skala roku: ' + fmtSignedDec(cumYearData.finalBalance)}</span></div>
       </div>
 
       <div class="tbl-wrap">
@@ -2226,24 +2417,51 @@ function getIsoWeekNumber(iso) {
   return Math.ceil((((dt - yearStart) / 86400000) + 1) / 7);
 }
 
-function getPeriodBuckets(year, mode) {
-  const today = todayISO(0);
-  const yDays = Object.keys(state.days).filter(d => d.startsWith(year + '-')).sort();
+function daysWordPl(n) {
+  const k = Math.abs(Math.round(n));
+  return k === 1 ? '1 dzień' : `${k} dni`;
+}
+
+function getMonthLastDay(year, monthIdx) {
+  return new Date(year, monthIdx + 1, 0).getDate();
+}
+
+function getPeriodBuckets(year, mode, monthFilter = 'all') {
+  const scope = state.settings.balanceScope || 'monthly';
   const buckets = [];
 
-  if (mode === 'monthly') {
+  if (monthFilter !== 'all' && monthFilter !== null && monthFilter !== undefined) {
+    const m = Number(monthFilter);
+    const dim = getMonthLastDay(year, m);
+    for (let d = 1; d <= dim; d++) {
+      const iso = `${year}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      buckets.push({
+        key: iso,
+        label: String(d),
+        full: `${fmtDatePL(iso)} (${DAY_NAMES_PL[new Date(year, m, d).getDay()].slice(0, 3)})`,
+        from: iso,
+        to: iso
+      });
+    }
+  } else if (mode === 'monthly') {
     for (let m = 0; m < 12; m++) {
       const ym = `${year}-${String(m + 1).padStart(2, '0')}`;
-      buckets.push({ key: ym, label: MONTH_SHORT_PL[m], full: `${MONTH_NAMES_PL[m]} ${year}`, from: ym + '-01', to: ym + '-31' });
+      const dim = getMonthLastDay(year, m);
+      buckets.push({
+        key: ym,
+        label: MONTH_SHORT_PL[m],
+        full: `${MONTH_NAMES_PL[m]} ${year}`,
+        from: ym + '-01',
+        to: `${ym}-${String(dim).padStart(2, '0')}`
+      });
     }
   } else if (mode === 'quarterly') {
-    const qs = [
+    [
       { key: `${year}-Q1`, label: 'Q1', full: `I Kwartał ${year} (Sty - Mar)`, from: `${year}-01-01`, to: `${year}-03-31` },
       { key: `${year}-Q2`, label: 'Q2', full: `II Kwartał ${year} (Kwi - Cze)`, from: `${year}-04-01`, to: `${year}-06-30` },
       { key: `${year}-Q3`, label: 'Q3', full: `III Kwartał ${year} (Lip - Wrz)`, from: `${year}-07-01`, to: `${year}-09-30` },
       { key: `${year}-Q4`, label: 'Q4', full: `IV Kwartał ${year} (Paź - Gru)`, from: `${year}-10-01`, to: `${year}-12-31` }
-    ];
-    qs.forEach(q => buckets.push(q));
+    ].forEach(q => buckets.push(q));
   } else if (mode === 'yearly') {
     const years = new Set([year - 1, year, year + 1]);
     Object.keys(state.days).forEach(d => years.add(Number(d.slice(0, 4))));
@@ -2251,7 +2469,6 @@ function getPeriodBuckets(year, mode) {
       buckets.push({ key: String(yy), label: String(yy), full: `Rok ${yy}`, from: `${yy}-01-01`, to: `${yy}-12-31` });
     });
   } else {
-    // weekly (ostatnie 12 tygodni w roku lub aktywne tygodnie)
     const wMap = {};
     const endDate = year === new Date().getFullYear() ? new Date() : new Date(year, 11, 31);
     for (let i = 11; i >= 0; i--) {
@@ -2263,15 +2480,38 @@ function getPeriodBuckets(year, mode) {
       const wn = getIsoWeekNumber(toISO(mon));
       const key = `${year}-W${String(wn).padStart(2, '0')}`;
       if (!wMap[key]) {
-        wMap[key] = { key, label: `T${wn}`, full: `Tydzień ${wn} (${fmtDatePL(toISO(mon)).slice(0,5)} - ${fmtDatePL(toISO(sun)).slice(0,5)})`, from: toISO(mon), to: toISO(sun) };
+        wMap[key] = {
+          key,
+          label: `T${wn}`,
+          full: `Tydzień ${wn} (${fmtDatePL(toISO(mon)).slice(0,5)} - ${fmtDatePL(toISO(sun)).slice(0,5)})`,
+          from: toISO(mon),
+          to: toISO(sun)
+        };
       }
     }
     Object.values(wMap).forEach(b => buckets.push(b));
   }
 
+  // Saldo startowe przed pierwszym koszykiem (w trybie rocznym dla wybranego miesiaca zaczynamy od salda z poprzednich miesiecy)
   let runningCum = Number(state.settings.initialBalance || 0);
+  if (monthFilter !== 'all' && monthFilter !== null && monthFilter !== undefined) {
+    const m = Number(monthFilter);
+    if (scope === 'monthly') {
+      runningCum = 0;
+    } else if (m > 0) {
+      const prevEnd = new Date(year, m, 0);
+      const prevCum = buildCumulativeMap(toISO(prevEnd), 'yearly');
+      runningCum = prevCum.finalBalance;
+    }
+  } else if (mode === 'yearly') {
+    runningCum = 0;
+  }
+
   return buckets.map(b => {
     let ist = 0, soll = 0, diff = 0, daysWorked = 0, wkndH = 0;
+    let vacDays = 0, vacOnDemandDays = 0, holCompDays = 0, hoDays = 0, sickDays = 0, sickH = 0;
+    let tripPlDays = 0, tripAbroadDays = 0;
+
     const [sy, sm, sd] = b.from.split('-').map(Number);
     const [ey, em, ed] = b.to.split('-').map(Number);
     let cur = new Date(sy, sm - 1, sd);
@@ -2287,21 +2527,56 @@ function getPeriodBuckets(year, mode) {
         if (st.worked > 0) daysWorked++;
         if (st.isWeekendOrHolidayWork) wkndH += st.worked;
       }
+      if (st.segments.length) {
+        const ids = new Set(st.segments.map(s => s.activityId));
+        if (ids.has('vacation')) vacDays++;
+        if (ids.has('vacation_on_demand')) vacOnDemandDays++;
+        if (ids.has('holiday_comp')) holCompDays++;
+        if (ids.has('homeoffice')) hoDays++;
+        if (ids.has('sick')) {
+          sickDays++;
+          sickH += st.worked;
+        }
+        if (ids.has('trip_pl')) tripPlDays++;
+        if (ids.has('trip_abroad')) tripAbroadDays++;
+      }
       cur.setDate(cur.getDate() + 1);
       guard++;
     }
-    runningCum += diff;
-    return { ...b, ist, soll, diff, daysWorked, wkndH, cumEnd: runningCum };
+
+    if (mode === 'monthly' && monthFilter === 'all' && scope === 'monthly') {
+      runningCum = diff;
+    } else {
+      runningCum += diff;
+    }
+
+    return {
+      ...b,
+      ist: Number(ist.toFixed(4)),
+      soll: Number(soll.toFixed(4)),
+      diff: Number(diff.toFixed(4)),
+      daysWorked,
+      wkndH: Number(wkndH.toFixed(4)),
+      cumEnd: Number(runningCum.toFixed(4)),
+      vacDays,
+      vacOnDemandDays,
+      holCompDays,
+      hoDays,
+      sickDays,
+      sickH: Number(sickH.toFixed(2)),
+      tripPlDays,
+      tripAbroadDays
+    };
   });
 }
 
 function buildSollIstSvg(buckets) {
   if (!buckets.length) return '<div class="empty-state">Brak danych do wykresu</div>';
-  const W = 680, H = 210, padL = 42, padR = 14, padT = 22, padB = 28;
+  const W = Math.max(680, buckets.length * 24 + 60), H = 210, padL = 42, padR = 14, padT = 22, padB = 28;
   const pW = W - padL - padR, pH = H - padT - padB;
   const maxV = Math.max(10, ...buckets.map(b => Math.max(b.ist, b.soll))) * 1.15;
   const slot = pW / buckets.length;
-  const bw = Math.max(8, Math.min(22, slot * 0.34));
+  const bw = Math.max(5, Math.min(22, slot * 0.36));
 
   let svg = '';
   for (let i = 0; i <= 4; i++) {
@@ -2313,11 +2588,11 @@ function buildSollIstSvg(buckets) {
 
   buckets.forEach((b, idx) => {
     const cx = padL + (idx + 0.5) * slot;
-    const hSoll = Math.max(2, (b.soll / maxV) * pH);
-    const hIst = Math.max(2, (b.ist / maxV) * pH);
-    svg += `<rect x="${(cx - bw - 1.5).toFixed(1)}" y="${(padT + pH - hSoll).toFixed(1)}" width="${bw.toFixed(1)}" height="${hSoll.toFixed(1)}" rx="4" fill="var(--muted)" opacity="0.38"><title>${esc(b.full)} | Norma: ${fmtDec(b.soll)} h</title></rect>`;
-    svg += `<rect x="${(cx + 1.5).toFixed(1)}" y="${(padT + pH - hIst).toFixed(1)}" width="${bw.toFixed(1)}" height="${hIst.toFixed(1)}" rx="4" fill="var(--accent)"><title>${esc(b.full)} | Realnie: ${fmtDec(b.ist)} h</title></rect>`;
-    svg += `<text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-weight="700">${esc(b.label)}</text>`;
+    const hSoll = b.soll > 0 ? Math.max(2, (b.soll / maxV) * pH) : 0;
+    const hIst = b.ist > 0 ? Math.max(2, (b.ist / maxV) * pH) : 0;
+    if (hSoll > 0) svg += `<rect x="${(cx - bw - 1).toFixed(1)}" y="${(padT + pH - hSoll).toFixed(1)}" width="${bw.toFixed(1)}" height="${hSoll.toFixed(1)}" rx="3" fill="var(--muted)" opacity="0.38"><title>${esc(b.full)} | Norma: ${fmtDec(b.soll)} h</title></rect>`;
+    if (hIst > 0) svg += `<rect x="${(cx + 1).toFixed(1)}" y="${(padT + pH - hIst).toFixed(1)}" width="${bw.toFixed(1)}" height="${hIst.toFixed(1)}" rx="3" fill="var(--accent)"><title>${esc(b.full)} | Realnie: ${fmtDec(b.ist)} h</title></rect>`;
+    svg += `<text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="var(--muted)" font-size="${buckets.length > 20 ? 9.5 : 10.5}" font-weight="700">${esc(b.label)}</text>`;
   });
 
   return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}">${svg}</svg>
@@ -2329,31 +2604,33 @@ function buildSollIstSvg(buckets) {
 
 function buildBalanceSvg(buckets) {
   if (!buckets.length) return '<div class="empty-state">Brak danych do wykresu</div>';
-  const W = 680, H = 210, padL = 44, padR = 14, padT = 22, padB = 28;
+  const W = Math.max(680, buckets.length * 24 + 60), H = 210, padL = 44, padR = 14, padT = 22, padB = 28;
   const pW = W - padL - padR, pH = H - padT - padB;
-  const maxAbs = Math.max(4, ...buckets.map(b => Math.abs(b.diff))) * 1.2;
+  const maxAbs = Math.max(2, ...buckets.map(b => Math.abs(b.diff))) * 1.2;
   const zeroY = padT + pH / 2;
   const slot = pW / buckets.length;
-  const bw = Math.max(12, Math.min(34, slot * 0.56));
+  const bw = Math.max(8, Math.min(34, slot * 0.58));
 
   let svg = `<line x1="${padL}" y1="${zeroY.toFixed(1)}" x2="${W - padR}" y2="${zeroY.toFixed(1)}" stroke="var(--text)" opacity="0.45"/>`;
   [maxAbs, 0, -maxAbs].forEach(val => {
     const y = zeroY - (val / maxAbs) * (pH / 2);
     svg += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-dasharray="4 4"/>`;
-    svg += `<text x="${padL - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-size="10.5">${val > 0 ? '+' : ''}${Math.round(val)}h</text>`;
+    svg += `<text x="${padL - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-size="10.5">${val > 0 ? '+' : ''}${fmtDec(val, 1)}h</text>`;
   });
 
   buckets.forEach((b, idx) => {
     const cx = padL + (idx + 0.5) * slot;
-    const h = Math.max(2, (Math.abs(b.diff) / maxAbs) * (pH / 2));
-    const y = b.diff >= 0 ? zeroY - h : zeroY;
-    const col = b.diff >= 0 ? 'var(--ok)' : 'var(--danger)';
-    svg += `<rect x="${(cx - bw / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="5" fill="${col}"><title>${esc(b.full)} | Bilans: ${fmtSignedDec(b.diff)}</title></rect>`;
-    if (Math.abs(b.diff) > 0.01) {
-      const ty = b.diff >= 0 ? y - 5 : y + h + 12;
-      svg += `<text x="${cx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" fill="var(--text)" font-size="10" font-weight="800">${b.diff > 0 ? '+' : ''}${fmtDec(b.diff, 1)}</text>`;
+    if (Math.abs(b.diff) > 0.005) {
+      const h = Math.max(2, (Math.abs(b.diff) / maxAbs) * (pH / 2));
+      const y = b.diff >= 0 ? zeroY - h : zeroY;
+      const col = b.diff >= 0 ? 'var(--ok)' : 'var(--danger)';
+      svg += `<rect x="${(cx - bw / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="${col}"><title>${esc(b.full)} | Bilans: ${fmtSignedDec(b.diff)}</title></rect>`;
+      if (buckets.length <= 16) {
+        const ty = b.diff >= 0 ? y - 5 : y + h + 12;
+        svg += `<text x="${cx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" fill="var(--text)" font-size="10" font-weight="800">${b.diff > 0 ? '+' : ''}${fmtDec(b.diff, 1)}</text>`;
+      }
     }
-    svg += `<text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-weight="700">${esc(b.label)}</text>`;
+    svg += `<text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="var(--muted)" font-size="${buckets.length > 20 ? 9.5 : 10.5}" font-weight="700">${esc(b.label)}</text>`;
   });
 
   return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}">${svg}</svg>`;
@@ -2361,7 +2638,7 @@ function buildBalanceSvg(buckets) {
 
 function buildCumulativeLineSvg(buckets) {
   if (!buckets.length) return '<div class="empty-state">Brak danych</div>';
-  const W = 680, H = 210, padL = 46, padR = 16, padT = 22, padB = 28;
+  const W = Math.max(680, buckets.length * 24 + 60), H = 210, padL = 46, padR = 16, padT = 22, padB = 28;
   const pW = W - padL - padR, pH = H - padT - padB;
   const vals = buckets.map(b => b.cumEnd);
   const minV = Math.min(0, ...vals) - 2;
@@ -2375,7 +2652,7 @@ function buildCumulativeLineSvg(buckets) {
     const val = minV + (span / 4) * i;
     const y = getY(val);
     svg += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-dasharray="4 4"/>`;
-    svg += `<text x="${padL - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-size="10.5">${fmtDec(val, 0)}h</text>`;
+    svg += `<text x="${padL - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-size="10.5">${fmtDec(val, 1)}h</text>`;
   }
   const zeroY = getY(0);
   svg += `<line x1="${padL}" y1="${zeroY.toFixed(1)}" x2="${W - padR}" y2="${zeroY.toFixed(1)}" stroke="var(--text)" opacity="0.35"/>`;
@@ -2384,32 +2661,157 @@ function buildCumulativeLineSvg(buckets) {
   const path = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
   svg += `<path d="${path}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
   pts.forEach(p => {
-    svg += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="var(--glass-strong)" stroke="var(--accent)" stroke-width="2.5"><title>${esc(p.b.full)}: ${fmtSignedDec(p.b.cumEnd)}</title></circle>`;
-    svg += `<text x="${p.x.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-weight="700">${esc(p.b.label)}</text>`;
+    svg += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${buckets.length > 20 ? 3.5 : 4.5}" fill="var(--glass-strong)" stroke="var(--accent)" stroke-width="2.5"><title>${esc(p.b.full)}: ${fmtSignedDec(p.b.cumEnd)}</title></circle>`;
+    svg += `<text x="${p.x.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="var(--muted)" font-size="${buckets.length > 20 ? 9.5 : 10.5}" font-weight="700">${esc(p.b.label)}</text>`;
   });
   return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}">${svg}</svg>`;
 }
 
-function buildActivitiesDonutHtml(year) {
+function buildMultiSeriesDaysSvg(buckets, series, unitLabel = 'd') {
+  if (!buckets.length) return '<div class="empty-state">Brak danych do wykresu</div>';
+  const W = Math.max(680, buckets.length * 24 + 60), H = 205, padL = 38, padR = 14, padT = 22, padB = 28;
+  const pW = W - padL - padR, pH = H - padT - padB;
+  const maxV = Math.max(2, ...buckets.map(b => series.reduce((s, sr) => s + Number(b[sr.key] || 0), 0)));
+  const yMax = Math.ceil(maxV * 1.25);
+  const slot = pW / buckets.length;
+  const bw = Math.max(7, Math.min(28, slot * 0.58));
+
+  let svg = '';
+  const steps = Math.min(4, yMax);
+  for (let i = 0; i <= steps; i++) {
+    const val = (yMax / steps) * i;
+    const y = padT + pH - (val / yMax) * pH;
+    svg += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-dasharray="4 4"/>`;
+    svg += `<text x="${padL - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-size="10.5">${Number.isInteger(val) ? val : fmtDec(val, 1)}${unitLabel}</text>`;
+  }
+
+  buckets.forEach((b, idx) => {
+    const cx = padL + (idx + 0.5) * slot;
+    let stackY = padT + pH;
+    let totalInSlot = 0;
+    series.forEach(sr => {
+      const v = Number(b[sr.key] || 0);
+      if (v <= 0) return;
+      totalInSlot += v;
+      const h = Math.max(3, (v / yMax) * pH);
+      stackY -= h;
+      svg += `<rect x="${(cx - bw / 2).toFixed(1)}" y="${stackY.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${sr.color}"><title>${esc(b.full)} | ${esc(sr.label)}: ${daysWordPl(v)}</title></rect>`;
+    });
+    if (totalInSlot > 0 && buckets.length <= 16) {
+      svg += `<text x="${cx.toFixed(1)}" y="${(stackY - 4).toFixed(1)}" text-anchor="middle" fill="var(--text)" font-size="10" font-weight="800">${totalInSlot}</text>`;
+    }
+    svg += `<text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="var(--muted)" font-size="${buckets.length > 20 ? 9.5 : 10.5}" font-weight="700">${esc(b.label)}</text>`;
+  });
+
+  const leg = series.map(sr => `<span><span class="seg-dot" style="background:${sr.color};margin-right:4px;"></span>${esc(sr.label)}</span>`).join('');
+  return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}">${svg}</svg>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:6px;">${leg}</div>`;
+}
+
+function buildVacationsChartHtml(buckets, year, monthFilter) {
+  const yq = calcYearQuotasSummary(year, monthFilter === 'all' ? 11 : Number(monthFilter));
+  const sumVac = buckets.reduce((s, b) => s + b.vacDays, 0);
+  const sumHol = buckets.reduce((s, b) => s + b.holCompDays, 0);
+  const sumDem = buckets.reduce((s, b) => s + b.vacOnDemandDays, 0);
+  const chartSvg = buildMultiSeriesDaysSvg(buckets, [
+    { key: 'vacDays', label: 'Urlop wypoczynkowy', color: '#16a34a' },
+    { key: 'holCompDays', label: 'Urlop za Święto', color: '#0f766e' },
+    { key: 'vacOnDemandDays', label: 'Urlop na żądanie', color: '#06b6d4' }
+  ]);
+  return `
+    <div class="kpi-grid-4" style="margin-bottom:10px;">
+      <div class="kpi-box"><small>Urlop wypoczynkowy</small><strong class="num text-ok">${daysWordPl(sumVac)}</strong><span class="sub">Pozostało w roku: ${yq.vacRemaining} / ${yq.vacSollTotal}</span></div>
+      <div class="kpi-box"><small>Urlop za Święto</small><strong class="num" style="color:#0f766e;">${daysWordPl(sumHol)}</strong><span class="sub">Pozostało w roku: ${yq.holCompRemaining} / ${yq.holCompSoll}</span></div>
+      <div class="kpi-box"><small>Urlop na żądanie</small><strong class="num" style="color:#06b6d4;">${daysWordPl(sumDem)}</strong><span class="sub">Limit ustawowy: ${yq.vacOnDemandYear} / 4 dni</span></div>
+      <div class="kpi-box"><small>Razem dni urlopowe</small><strong class="num">${daysWordPl(sumVac + sumHol + sumDem)}</strong><span class="sub">W wybranym zakresie</span></div>
+    </div>
+    ${chartSvg}`;
+}
+
+function buildHomeOfficeChartHtml(buckets, year, monthFilter) {
+  const yq = calcYearQuotasSummary(year, monthFilter === 'all' ? 11 : Number(monthFilter));
+  const sumHo = buckets.reduce((s, b) => s + b.hoDays, 0);
+  const chartSvg = buildMultiSeriesDaysSvg(buckets, [
+    { key: 'hoDays', label: 'HomeOffice (dni)', color: '#d97706' }
+  ]);
+  return `
+    <div class="kpi-grid-3" style="margin-bottom:10px;">
+      <div class="kpi-box"><small>HomeOffice w okresie</small><strong class="num" style="color:#d97706;">${daysWordPl(sumHo)}</strong><span class="sub">Wybrany zakres raportu</span></div>
+      <div class="kpi-box"><small>Wykorzystano w ${year}</small><strong class="num">${yq.hoUsedYear} / ${yq.hoSoll} dni</strong><span class="sub">Limit roczny HomeOffice</span></div>
+      <div class="kpi-box"><small>Pozostało w ${year}</small><strong class="num ${yq.hoRemaining >= 0 ? 'text-ok' : 'text-danger'}">${daysWordPl(yq.hoRemaining)}</strong><span class="sub">Do wykorzystania</span></div>
+    </div>
+    ${chartSvg}`;
+}
+
+function buildSickChartHtml(buckets, year) {
+  const sumDays = buckets.reduce((s, b) => s + b.sickDays, 0);
+  const sumH = buckets.reduce((s, b) => s + b.sickH, 0);
+  const chartSvg = buildMultiSeriesDaysSvg(buckets, [
+    { key: 'sickDays', label: 'Chorobowe L4 (dni)', color: '#be123c' }
+  ]);
+  return `
+    <div class="kpi-grid-3" style="margin-bottom:10px;">
+      <div class="kpi-box"><small>Dni chorobowe (L4)</small><strong class="num text-danger">${daysWordPl(sumDays)}</strong><span class="sub">W wybranym okresie</span></div>
+      <div class="kpi-box"><small>Godziny chorobowe</small><strong class="num">${fmtDec(sumH)} h</strong><span class="sub">Zaliczone do normy</span></div>
+      <div class="kpi-box"><small>Rok ${year} łącznie</small><strong class="num">${daysWordPl(calcYearQuotasSummary(year).sickUsedYear)}</strong><span class="sub">Wszystkie dni L4</span></div>
+    </div>
+    ${chartSvg}`;
+}
+
+function buildTripsChartHtml(buckets, year, monthFilter) {
+  const prefix = monthFilter === 'all' ? `${year}-` : `${year}-${String(Number(monthFilter) + 1).padStart(2, '0')}-`;
+  const matchingTrips = state.trips.filter(t => (t.startDate || '').startsWith(prefix));
+  const plTrips = matchingTrips.filter(t => t.type === 'pl');
+  const abTrips = matchingTrips.filter(t => t.type === 'abroad');
+  const plPln = plTrips.reduce((s, t) => s + computeTripSettlement(t).totalPayoutCombinedPln, 0);
+  const abPln = abTrips.reduce((s, t) => s + computeTripSettlement(t).totalPayoutCombinedPln, 0);
+
+  const sumPlDays = buckets.reduce((s, b) => s + b.tripPlDays, 0);
+  const sumAbDays = buckets.reduce((s, b) => s + b.tripAbroadDays, 0);
+
+  const chartSvg = buildMultiSeriesDaysSvg(buckets, [
+    { key: 'tripPlDays', label: 'Delegacje krajowe (dni w grafiku)', color: '#0284c7' },
+    { key: 'tripAbroadDays', label: 'Delegacje zagraniczne (dni w grafiku)', color: '#7c3aed' }
+  ]);
+
+  return `
+    <div class="kpi-grid-4" style="margin-bottom:10px;">
+      <div class="kpi-box"><small>Delegacje krajowe</small><strong class="num" style="color:#0284c7;">${daysWordPl(sumPlDays)}</strong><span class="sub">Wyjazdy: ${plTrips.length} · ${fmtPln(plPln)}</span></div>
+      <div class="kpi-box"><small>Delegacje zagraniczne</small><strong class="num" style="color:#7c3aed;">${daysWordPl(sumAbDays)}</strong><span class="sub">Wyjazdy: ${abTrips.length} · ${fmtPln(abPln)}</span></div>
+      <div class="kpi-box"><small>Łącznie dni w delegacji</small><strong class="num">${daysWordPl(sumPlDays + sumAbDays)}</strong><span class="sub">Krajowe + zagraniczne</span></div>
+      <div class="kpi-box"><small>Rozliczenia delegacji</small><strong class="num text-ok">${fmtPln(plPln + abPln)}</strong><span class="sub">Suma do wypłaty (PLN)</span></div>
+    </div>
+    ${chartSvg}`;
+}
+
+function buildActivitiesDonutHtml(year, monthFilter = 'all') {
+  const prefix = monthFilter === 'all' ? `${year}-` : `${year}-${String(Number(monthFilter) + 1).padStart(2, '0')}-`;
   const map = {};
   let totalH = 0;
+  const totalDaySet = new Set();
+
   Object.keys(state.days).forEach(iso => {
-    if (!iso.startsWith(year + '-')) return;
+    if (!iso.startsWith(prefix)) return;
     const st = calcDayStats(iso);
     st.segments.forEach(seg => {
       const act = getActivity(seg.activityId);
       const res = calcSegmentHours(seg, st.target);
       const h = res.worked > 0 ? res.worked : res.privateH;
       if (h <= 0) return;
-      if (!map[act.id]) map[act.id] = { id: act.id, name: act.name, color: act.color, hours: 0, days: 0 };
+      if (!map[act.id]) map[act.id] = { id: act.id, name: act.name, color: act.color, hours: 0, daySet: new Set() };
       map[act.id].hours += h;
-      map[act.id].days += 1;
+      map[act.id].daySet.add(iso);
+      totalDaySet.add(iso);
       totalH += h;
     });
   });
 
-  const items = Object.values(map).sort((a, b) => b.hours - a.hours);
-  if (!items.length || totalH <= 0) return '<div class="empty-state">Brak zarejestrowanych godzin w tym roku</div>';
+  const items = Object.values(map)
+    .map(it => ({ ...it, days: it.daySet.size }))
+    .sort((a, b) => b.hours - a.hours);
+
+  const periodLbl = monthFilter === 'all' ? `Rok ${year}` : `${MONTH_SHORT_PL[Number(monthFilter)]} ${year}`;
+  if (!items.length || totalH <= 0) return `<div class="empty-state">Brak zarejestrowanych godzin (${periodLbl})</div>`;
 
   const r = 64, cx = 85, cy = 85, circ = 2 * Math.PI * r;
   let offset = 0;
@@ -2420,12 +2822,20 @@ function buildActivitiesDonutHtml(year) {
     offset += (it.hours / totalH) * circ;
   });
 
+  const legHead = `
+    <div class="legend-row-grid legend-row-head">
+      <span>Czynność</span>
+      <span style="text-align:right;">Godziny (%)</span>
+      <span style="text-align:right;">Dni</span>
+    </div>`;
+
   const leg = items.map(it => {
     const pct = ((it.hours / totalH) * 100).toFixed(1);
     return `
-      <div class="legend-row">
-        <span style="display:inline-flex;align-items:center;gap:7px;font-weight:700;"><span class="seg-dot" style="background:${it.color};"></span>${esc(it.name)}</span>
-        <span class="num" style="font-weight:800;">${fmtDec(it.hours)} h (${pct}%)</span>
+      <div class="legend-row-grid">
+        <span style="display:inline-flex;align-items:center;gap:7px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><span class="seg-dot" style="background:${it.color};"></span>${esc(it.name)}</span>
+        <span class="num legend-hours-col">${fmtDec(it.hours)} h (${pct}%)</span>
+        <span class="num legend-days-col">${daysWordPl(it.days)}</span>
       </div>`;
   }).join('');
 
@@ -2434,35 +2844,47 @@ function buildActivitiesDonutHtml(year) {
       <div style="position:relative;width:170px;height:170px;flex-shrink:0;">
         <svg viewBox="0 0 170 170" width="170" height="170">${circles}</svg>
         <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;">
-          <small style="font-size:11px;color:var(--muted);font-weight:700;">Rok ${year}</small>
-          <strong class="num" style="font-size:17px;">${fmtDec(totalH)} h</strong>
+          <small style="font-size:11px;color:var(--muted);font-weight:700;">${periodLbl}</small>
+          <strong class="num" style="font-size:16.5px;">${fmtDec(totalH)} h</strong>
+          <small class="num" style="font-size:10.5px;color:var(--accent);font-weight:800;">${daysWordPl(totalDaySet.size)}</small>
         </div>
       </div>
-      <div class="donut-legend">${leg}</div>
+      <div class="donut-legend">${legHead}${leg}</div>
     </div>`;
 }
 
 function renderReports() {
   const el = document.getElementById('view-reports');
   const y = ui.reportYear;
-  const buckets = getPeriodBuckets(y, ui.reportPeriod);
+  const mf = ui.reportMonth;
+  const isMonthMode = mf !== 'all';
+  const balScope = state.settings.balanceScope || 'monthly';
+  const buckets = getPeriodBuckets(y, ui.reportPeriod, mf);
   const sumIst = buckets.reduce((s, b) => s + b.ist, 0);
   const sumSoll = buckets.reduce((s, b) => s + b.soll, 0);
   const sumDiff = buckets.reduce((s, b) => s + b.diff, 0);
   const sumDays = buckets.reduce((s, b) => s + b.daysWorked, 0);
-  const cum = buildCumulativeMap(todayISO(0));
-  const yq = calcYearQuotasSummary(y);
+  const cumMonth = buildCumulativeMap(todayISO(0), 'monthly');
+  const cumYear = buildCumulativeMap(todayISO(0), 'yearly');
+  const yq = calcYearQuotasSummary(y, isMonthMode ? Number(mf) : 11);
 
   let chartHtml = '';
   if (ui.reportChart === 'soll_ist') chartHtml = buildSollIstSvg(buckets);
   else if (ui.reportChart === 'balance') chartHtml = buildBalanceSvg(buckets);
   else if (ui.reportChart === 'cumulative') chartHtml = buildCumulativeLineSvg(buckets);
-  else chartHtml = buildActivitiesDonutHtml(y);
+  else if (ui.reportChart === 'activities') chartHtml = buildActivitiesDonutHtml(y, mf);
+  else if (ui.reportChart === 'vacations') chartHtml = buildVacationsChartHtml(buckets, y, mf);
+  else if (ui.reportChart === 'homeoffice') chartHtml = buildHomeOfficeChartHtml(buckets, y, mf);
+  else if (ui.reportChart === 'sick') chartHtml = buildSickChartHtml(buckets, y);
+  else chartHtml = buildTripsChartHtml(buckets, y, mf);
+
+  const filterPrefix = isMonthMode ? `${y}-${String(Number(mf) + 1).padStart(2, '0')}-` : `${y}-`;
+  const periodTitle = isMonthMode ? `${MONTH_NAMES_PL[Number(mf)]} ${y}` : `Rok ${y}`;
 
   const detailRows = Object.keys(state.days)
-    .filter(iso => iso.startsWith(y + '-'))
+    .filter(iso => iso.startsWith(filterPrefix))
     .sort((a, b) => b.localeCompare(a))
-    .slice(0, 60)
+    .slice(0, 80)
     .map(iso => {
       const st = calcDayStats(iso);
       const actNames = st.segments.map(s => getActivity(s.activityId).name).join(', ');
@@ -2480,12 +2902,15 @@ function renderReports() {
         </tr>`;
     }).join('');
 
+  const monthChips = `<button class="chip ${mf==='all'?'active':''}" onclick="ui.reportMonth='all';renderReports()">Cały rok ${y}</button>`
+    + MONTH_SHORT_PL.map((mn, i) => `<button class="chip ${Number(mf)===i && isMonthMode ?'active':''}" onclick="ui.reportMonth=${i};renderReports()">${mn}</button>`).join('');
+
   el.innerHTML = `
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">Raporty i analityka czasu pracy</div>
-          <div class="card-sub">Zestawienia tygodniowe, miesięczne, kwartalne i roczne</div>
+          <div class="card-title">Raporty i analityka czasu pracy · ${periodTitle}</div>
+          <div class="card-sub">Wybierz cały rok albo konkretny miesiąc - wszystkie wykresy przeliczą się od razu</div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
           <button class="day-nav-btn" onclick="ui.reportYear--;renderReports()">&lt;</button>
@@ -2494,35 +2919,50 @@ function renderReports() {
         </div>
       </div>
 
+      <div class="scroll-row" style="margin-bottom:10px;">${monthChips}</div>
+
+      ${!isMonthMode ? `
       <div class="seg-tabs">
         <button class="seg-btn ${ui.reportPeriod==='weekly'?'active':''}" onclick="ui.reportPeriod='weekly';renderReports()">Tygodnie</button>
         <button class="seg-btn ${ui.reportPeriod==='monthly'?'active':''}" onclick="ui.reportPeriod='monthly';renderReports()">Miesiące</button>
         <button class="seg-btn ${ui.reportPeriod==='quarterly'?'active':''}" onclick="ui.reportPeriod='quarterly';renderReports()">Kwartały</button>
         <button class="seg-btn ${ui.reportPeriod==='yearly'?'active':''}" onclick="ui.reportPeriod='yearly';renderReports()">Lata</button>
+      </div>` : ''}
+
+      <div class="list-row" style="margin-bottom:10px;padding:8px 12px;flex-wrap:wrap;">
+        <div style="font-size:12px;font-weight:700;color:var(--muted);">Skumulowane saldo (Σ):</div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="chip ${balScope==='monthly'?'active':''}" onclick="setBalanceScope('monthly')">Miesięczne (zerowane co mies.)</button>
+          <button type="button" class="chip ${balScope==='yearly'?'active':''}" onclick="setBalanceScope('yearly')">Roczne (narastająco cały rok)</button>
+        </div>
       </div>
 
       <div class="kpi-grid-4" style="margin-bottom:12px;">
-        <div class="kpi-box"><small>Przepracowano (IST)</small><strong class="num">${fmtDec(sumIst)} h</strong><span class="sub">${sumDays} dni z wpisem</span></div>
+        <div class="kpi-box"><small>Przepracowano (IST)</small><strong class="num">${fmtDec(sumIst)} h</strong><span class="sub">${daysWordPl(sumDays)} z wpisem</span></div>
         <div class="kpi-box"><small>Norma w zestawieniu (SOLL)</small><strong class="num">${fmtDec(sumSoll)} h</strong><span class="sub">Śr. ${sumDays ? fmtDec(sumIst / sumDays) : '0,00'} h/dzień</span></div>
-        <div class="kpi-box"><small>Bilans za okres</small><strong class="num ${sumDiff >= 0 ? 'text-ok' : 'text-danger'}">${fmtSignedDec(sumDiff)}</strong><span class="sub num">Start: ${fmtSignedDec(state.settings.initialBalance)}</span></div>
-        <div class="kpi-box"><small>Bilans końcowy (Σ)</small><strong class="num ${cum.finalBalance >= 0 ? 'text-ok' : 'text-danger'}">${fmtSignedDec(cum.finalBalance)}</strong><span class="sub">Weekendy: ${yq.weekendWorkDays} dni</span></div>
+        <div class="kpi-box"><small>Bilans za okres (${periodTitle})</small><strong class="num ${sumDiff >= 0 ? 'text-ok' : 'text-danger'}">${fmtSignedDec(sumDiff)}</strong><span class="sub num">Start: ${fmtSignedDec(state.settings.initialBalance)}</span></div>
+        <div class="kpi-box"><small>Saldo roczne Σ (do dziś)</small><strong class="num ${cumYear.finalBalance >= 0 ? 'text-ok' : 'text-danger'}">${fmtSignedDec(cumYear.finalBalance)}</strong><span class="sub num">Bieżący mies.: ${fmtSignedDec(cumMonth.finalBalance)}</span></div>
       </div>
 
       <div class="scroll-row" style="margin-bottom:8px;">
-        <button class="chip ${ui.reportChart==='soll_ist'?'active':''}" onclick="ui.reportChart='soll_ist';renderReports()">Wykres SOLL vs IST</button>
-        <button class="chip ${ui.reportChart==='balance'?'active':''}" onclick="ui.reportChart='balance';renderReports()">Wykres bilansu +/-</button>
+        <button class="chip ${ui.reportChart==='soll_ist'?'active':''}" onclick="ui.reportChart='soll_ist';renderReports()">SOLL vs IST</button>
+        <button class="chip ${ui.reportChart==='balance'?'active':''}" onclick="ui.reportChart='balance';renderReports()">Bilans +/-</button>
         <button class="chip ${ui.reportChart==='cumulative'?'active':''}" onclick="ui.reportChart='cumulative';renderReports()">Saldo narastające</button>
         <button class="chip ${ui.reportChart==='activities'?'active':''}" onclick="ui.reportChart='activities';renderReports()">Struktura czynności</button>
+        <button class="chip ${ui.reportChart==='vacations'?'active':''}" onclick="ui.reportChart='vacations';renderReports()">Urlopy</button>
+        <button class="chip ${ui.reportChart==='homeoffice'?'active':''}" onclick="ui.reportChart='homeoffice';renderReports()">HomeOffice</button>
+        <button class="chip ${ui.reportChart==='sick'?'active':''}" onclick="ui.reportChart='sick';renderReports()">Chorobowe</button>
+        <button class="chip ${ui.reportChart==='trips'?'active':''}" onclick="ui.reportChart='trips';renderReports()">Delegacje</button>
       </div>
       <div class="chart-box">${chartHtml}</div>
 
       <div class="tbl-wrap" style="margin-top:12px;">
         <table class="wt-table" style="min-width:520px;">
           <thead>
-            <tr><th>Okres</th><th class="r">Dni</th><th class="r">IST (h)</th><th class="r">SOLL (h)</th><th class="r">Bilans</th><th class="r">Narastająco Σ</th><th class="r">Weekendy (h)</th></tr>
+            <tr><th>Okres</th><th class="r">Dni</th><th class="r">IST (h)</th><th class="r">SOLL (h)</th><th class="r">Bilans</th><th class="r">${balScope==='yearly' ? 'Narastająco (rok Σ)' : 'Saldo mies. Σ'}</th><th class="r">Weekendy (h)</th></tr>
           </thead>
           <tbody>
-            ${buckets.map(b => `
+            ${buckets.filter(b => !isMonthMode || b.ist > 0 || b.soll > 0 || b.diff !== 0).map(b => `
               <tr>
                 <td><strong>${esc(b.full)}</strong></td>
                 <td class="r num">${b.daysWorked}</td>
@@ -2555,8 +2995,8 @@ function renderReports() {
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">Raport szczegółowy (${y})</div>
-          <div class="card-sub">Ostatnie 60 dni z wpisami · kliknij dzień, aby edytować</div>
+          <div class="card-title">Raport szczegółowy (${periodTitle})</div>
+          <div class="card-sub">Kliknij dowolny dzień, aby edytować wpis</div>
         </div>
       </div>
       <div class="tbl-wrap">
@@ -2564,7 +3004,7 @@ function renderReports() {
           <thead>
             <tr><th>Data</th><th>Czynność</th><th>Początek</th><th>Koniec</th><th class="r">Przerwa</th><th class="r">Pryw.</th><th class="r">Ogółem</th><th class="r">Obciąż.</th><th class="r">Bilans</th></tr>
           </thead>
-          <tbody>${detailRows || '<tr><td colspan="9" class="empty-state">Brak wpisów w roku ' + y + '</td></tr>'}</tbody>
+          <tbody>${detailRows || '<tr><td colspan="9" class="empty-state">Brak wpisów w okresie ' + periodTitle + '</td></tr>'}</tbody>
         </table>
       </div>
     </div>`;
@@ -2572,24 +3012,27 @@ function renderReports() {
 
 function printWorkReport(mode) {
   const y = ui.reportYear;
+  const mf = ui.reportMonth;
+  const isMonthMode = mf !== 'all';
+  const periodTitle = isMonthMode ? `${MONTH_NAMES_PL[Number(mf)]} ${y}` : `${y}`;
+  const filterPrefix = isMonthMode ? `${y}-${String(Number(mf) + 1).padStart(2, '0')}-` : `${y}-`;
   const isExec = mode === 'executive';
-  const buckets = getPeriodBuckets(y, ui.reportPeriod);
+  const buckets = getPeriodBuckets(y, ui.reportPeriod, mf);
   const sumIst = buckets.reduce((s, b) => s + b.ist, 0);
   const sumSoll = buckets.reduce((s, b) => s + b.soll, 0);
   const sumDiff = buckets.reduce((s, b) => s + b.diff, 0);
   const yq = calcYearQuotasSummary(y);
-  const cum = buildCumulativeMap(todayISO(0));
+  const cumY = buildCumulativeMap(todayISO(0), 'yearly');
 
-  // Podział na statusy (w trybie executive bez wyjazdów prywatnych)
   const actMap = {};
-  Object.keys(state.days).filter(d => d.startsWith(y + '-')).forEach(iso => {
+  Object.keys(state.days).filter(d => d.startsWith(filterPrefix)).forEach(iso => {
     const st = calcDayStats(iso);
     st.segments.forEach(s => {
       const a = getActivity(s.activityId);
       if (isExec && !a.executive) return;
       const r = calcSegmentHours(s, st.target);
-      if (!actMap[a.id]) actMap[a.id] = { name: a.name, days: 0, hours: 0 };
-      actMap[a.id].days += 1;
+      if (!actMap[a.id]) actMap[a.id] = { name: a.name, daySet: new Set(), hours: 0 };
+      actMap[a.id].daySet.add(iso);
       actMap[a.id].hours += r.worked;
     });
   });
@@ -2602,20 +3045,20 @@ function printWorkReport(mode) {
 
   let detailBlock = '';
   if (!isExec) {
-    const rows = Object.keys(state.days).filter(d => d.startsWith(y + '-')).sort().map(iso => {
+    const rowsHtml = Object.keys(state.days).filter(d => d.startsWith(filterPrefix)).sort().map(iso => {
       const st = calcDayStats(iso);
       const acts = st.segments.map(s => getActivity(s.activityId).name).join(', ');
       const notes = st.segments.map(s => [s.location, s.note].filter(Boolean).join(' - ')).filter(Boolean).join(' | ');
       return `<tr><td>${fmtDatePL(iso)} (${st.dayName.slice(0,3)})</td><td>${esc(acts)}</td><td>${st.firstStart || '-'}</td><td>${st.lastEnd || '-'}</td><td style="text-align:right">${fmtDec(st.worked)}</td><td style="text-align:right">${fmtDec(st.target)}</td><td style="text-align:right">${fmtSignedDec(st.diff)}</td><td>${esc(notes)}</td></tr>`;
     }).join('');
     detailBlock = `
-      <h3>Szczegółowa ewidencja dni (${y})</h3>
-      <table><thead><tr><th>Data</th><th>Status</th><th>Start</th><th>Koniec</th><th style="text-align:right">IST (h)</th><th style="text-align:right">SOLL (h)</th><th style="text-align:right">Bilans</th><th>Uwagi / Miejsce</th></tr></thead><tbody>${rows || '<tr><td colspan="8">Brak wpisów</td></tr>'}</tbody></table>`;
+      <h3>Szczegółowa ewidencja dni (${periodTitle})</h3>
+      <table><thead><tr><th>Data</th><th>Status</th><th>Start</th><th>Koniec</th><th style="text-align:right">IST (h)</th><th style="text-align:right">SOLL (h)</th><th style="text-align:right">Bilans</th><th>Uwagi / Miejsce</th></tr></thead><tbody>${rowsHtml || '<tr><td colspan="8">Brak wpisów</td></tr>'}</tbody></table>`;
   }
 
   const w = window.open('', '_blank');
   if (!w) { showToast('Odblokuj wyskakujące okna, aby zapisać PDF'); return; }
-  w.document.write(`<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>${isExec ? 'Raport czasu pracy dla Zarządu' : 'Szczegółowy raport czasu pracy'} ${y}</title>
+  w.document.write(`<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>${isExec ? 'Raport czasu pracy dla Zarządu' : 'Szczegółowy raport czasu pracy'} ${periodTitle}</title>
     <style>
       body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#141e33;margin:28px;font-size:12px;line-height:1.45;}
       .hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1e428a;padding-bottom:12px;margin-bottom:18px;}
@@ -2639,7 +3082,7 @@ function printWorkReport(mode) {
     </div>
     <div class="hdr">
       <div>
-        <h1>${isExec ? 'Zestawienie Czasu Pracy - Raport dla Zarządu' : 'Ewidencja Czasu Pracy - Raport Szczegółowy'} (${y})</h1>
+        <h1>${isExec ? 'Zestawienie Czasu Pracy - Raport dla Zarządu' : 'Ewidencja Czasu Pracy - Raport Szczegółowy'} (${periodTitle})</h1>
         <div><strong>${esc(state.profile.name)}</strong> · ${esc(state.profile.role)} · ${esc(state.profile.company)}</div>
         <div style="color:#64748b;font-size:11px;">Wygenerowano: ${fmtDatePL(todayISO(0))} · Tryb nienormowany od: ${fmtDatePL(state.settings.flexStartDate)}</div>
       </div>
@@ -2649,20 +3092,20 @@ function printWorkReport(mode) {
       <div class="kpi"><small>Realnie przepracowane (IST)</small><strong>${fmtDec(sumIst)} h (${fmtHM(sumIst)})</strong></div>
       <div class="kpi"><small>Norma referencyjna (SOLL)</small><strong>${fmtDec(sumSoll)} h</strong></div>
       <div class="kpi"><small>Bilans za okres</small><strong>${fmtSignedDec(sumDiff)}</strong></div>
-      <div class="kpi"><small>Praca w weekendy i święta</small><strong>${yq.weekendWorkDays} dni (${fmtDec(yq.weekendWorkHours)} h)</strong></div>
+      <div class="kpi"><small>Praca w weekendy i święta (${y})</small><strong>${yq.weekendWorkDays} dni (${fmtDec(yq.weekendWorkHours)} h)</strong></div>
     </div>
-    <h3>Zestawienie okresowe (${ui.reportPeriod === 'quarterly' ? 'Kwartalnie' : (ui.reportPeriod === 'monthly' ? 'Miesięcznie' : (ui.reportPeriod === 'weekly' ? 'Tygodniowo' : 'Rocznie'))})</h3>
+    <h3>Zestawienie okresowe (${periodTitle})</h3>
     <table><thead><tr><th>Okres</th><th style="text-align:right">Dni</th><th style="text-align:right">IST (h)</th><th style="text-align:right">SOLL (h)</th><th style="text-align:right">Bilans</th><th style="text-align:right">Saldo narastające</th><th style="text-align:right">Weekendy (h)</th></tr></thead>
-    <tbody>${buckets.map(b => `<tr><td>${esc(b.full)}</td><td style="text-align:right">${b.daysWorked}</td><td style="text-align:right">${fmtDec(b.ist)}</td><td style="text-align:right">${fmtDec(b.soll)}</td><td style="text-align:right"><strong>${fmtSignedDec(b.diff)}</strong></td><td style="text-align:right">${fmtSignedDec(b.cumEnd)}</td><td style="text-align:right">${fmtDec(b.wkndH)}</td></tr>`).join('')}</tbody></table>
-    <h3>Podział według charakteru pracy i absencji (${y})</h3>
-    <table><thead><tr><th>Status / Aktywność</th><th style="text-align:right">Liczba wpisów / dni</th><th style="text-align:right">Suma godzin (h)</th></tr></thead>
-    <tbody>${Object.values(actMap).map(a => `<tr><td>${esc(a.name)}</td><td style="text-align:right">${a.days}</td><td style="text-align:right">${fmtDec(a.hours)}</td></tr>`).join('') || '<tr><td colspan="3">Brak wpisów</td></tr>'}</tbody></table>
+    <tbody>${buckets.filter(b => !isMonthMode || b.ist > 0 || b.soll > 0).map(b => `<tr><td>${esc(b.full)}</td><td style="text-align:right">${b.daysWorked}</td><td style="text-align:right">${fmtDec(b.ist)}</td><td style="text-align:right">${fmtDec(b.soll)}</td><td style="text-align:right"><strong>${fmtSignedDec(b.diff)}</strong></td><td style="text-align:right">${fmtSignedDec(b.cumEnd)}</td><td style="text-align:right">${fmtDec(b.wkndH)}</td></tr>`).join('')}</tbody></table>
+    <h3>Podział według charakteru pracy i absencji (${periodTitle})</h3>
+    <table><thead><tr><th>Status / Aktywność</th><th style="text-align:right">Suma godzin (h)</th><th style="text-align:right">Liczba dni</th></tr></thead>
+    <tbody>${Object.values(actMap).map(a => `<tr><td>${esc(a.name)}</td><td style="text-align:right">${fmtDec(a.hours)}</td><td style="text-align:right">${daysWordPl(a.daySet.size)}</td></tr>`).join('') || '<tr><td colspan="3">Brak wpisów</td></tr>'}</tbody></table>
     <h3>Bilans urlopów i HomeOffice (${y})</h3>
     <table><tbody>
-      <tr><td>Urlop wypoczynkowy (pula ${yq.vacSollTotal} dni, w tym zaległy ${yq.vacCarry})</td><td style="text-align:right">Wykorzystano: <strong>${yq.vacUsedYear}</strong> · Pozostało: <strong>${yq.vacRemaining} dni</strong></td></tr>
+      <tr><td>Urlop wypoczynkowy (pula ${yq.vacSollTotal} dni, w tym zaległy ${yq.vacCarry}; na żądanie: ${yq.vacOnDemandYear}/4)</td><td style="text-align:right">Wykorzystano: <strong>${yq.vacUsedYear}</strong> · Pozostało: <strong>${yq.vacRemaining} dni</strong></td></tr>
       <tr><td>Urlop za Święto w sobotę (pula ${yq.holCompSoll} dni)</td><td style="text-align:right">Wykorzystano: <strong>${yq.holCompUsedYear}</strong> · Pozostało: <strong>${yq.holCompRemaining} dni</strong></td></tr>
       <tr><td>HomeOffice (limit ${yq.hoSoll} dni)</td><td style="text-align:right">Wykorzystano: <strong>${yq.hoUsedYear}</strong> · Pozostało: <strong>${yq.hoRemaining} dni</strong></td></tr>
-      <tr><td>Skumulowane saldo nadgodzin na dzień ${fmtDatePL(todayISO(0))}</td><td style="text-align:right"><strong>${fmtSignedDec(cum.finalBalance)}</strong></td></tr>
+      <tr><td>Skumulowane saldo roczne na dzień ${fmtDatePL(todayISO(0))}</td><td style="text-align:right"><strong>${fmtSignedDec(cumY.finalBalance)}</strong></td></tr>
     </tbody></table>
     ${detailBlock}
     <div class="sigs">
@@ -2846,8 +3289,9 @@ function renderTrips() {
   const listHtml = filtered.length ? filtered.map(t => {
     const c = computeTripSettlement(t);
     const isAb = t.type === 'abroad';
+    const trCount = Array.isArray(t.transitBorders) ? t.transitBorders.length : 0;
     const borderInfo = isAb
-      ? `<div class="list-meta"><span>Granica wyjazd: <strong>${esc(t.borderOutCity || '—')}</strong> (${fmtDatePL(t.borderOutDate)} ${esc(t.borderOutTime || '')})</span><span>· Powrót: <strong>${esc(t.borderInCity || '—')}</strong> (${fmtDatePL(t.borderInDate)} ${esc(t.borderInTime || '')})</span></div>`
+      ? `<div class="list-meta"><span>Granica PL wyjazd: <strong>${esc(t.borderOutCity || '—')}</strong> (${fmtDatePL(t.borderOutDate)} ${esc(t.borderOutTime || '')})</span><span>· Powrót PL: <strong>${esc(t.borderInCity || '—')}</strong> (${fmtDatePL(t.borderInDate)} ${esc(t.borderInTime || '')})</span>${trCount ? `<span class="badge b-info">+${trCount} tranzyt</span>` : ''}</div>`
       : '';
     return `
       <div class="list-row clickable" style="flex-direction:column;align-items:stretch;" onclick="openTripModal('${t.id}')">
@@ -2915,12 +3359,132 @@ function setTripModalType(type) {
   recalcTripPreview();
 }
 
-function onTripCountryChange() {
+function getAllPresetBorderNames() {
+  const s = new Set();
+  Object.values(FOREIGN_RATES).forEach(info => {
+    (info.plBorders || []).forEach(b => s.add(b));
+  });
+  return s;
+}
+
+function renderCountryBorderChips(code, autoUpdateFields = false) {
+  const info = FOREIGN_RATES[code] || FOREIGN_RATES.DE;
+  const plList = info.plBorders || ['Świecko', 'Gorzyczki', 'Barwinek'];
+  const trList = info.transitBorders || [];
+
+  const outChips = document.getElementById('tripBorderOutChips');
+  const inChips = document.getElementById('tripBorderInChips');
+  const trChips = document.getElementById('tripTransitChips');
+  const outTitle = document.getElementById('tripBorderOutTitle');
+  const inTitle = document.getElementById('tripBorderInTitle');
+  const trHint = document.getElementById('tripTransitHint');
+
+  if (outTitle) outTitle.textContent = info.direct
+    ? `2. Przekroczenie granicy PL / ${info.name} (wyjazd z Polski)`
+    : `2. Przekroczenie granicy Polski (wyjazd w stronę: ${info.name})`;
+  if (inTitle) inTitle.textContent = info.direct
+    ? `3. Przekroczenie granicy ${info.name} / PL (powrót do Polski)`
+    : `3. Przekroczenie granicy Polski (powrót z: ${info.name})`;
+
+  if (outChips) {
+    outChips.innerHTML = plList.map(b => `<button type="button" class="chip" onclick="pickBorderCity('out',${JSON.stringify(b).replace(/"/g, '&quot;')})">${esc(b)}</button>`).join('');
+  }
+  if (inChips) {
+    inChips.innerHTML = plList.map(b => `<button type="button" class="chip" onclick="pickBorderCity('in',${JSON.stringify(b).replace(/"/g, '&quot;')})">${esc(b)}</button>`).join('');
+  }
+  if (trChips) {
+    trChips.innerHTML = trList.length
+      ? trList.map(b => `<button type="button" class="chip" onclick="addTransitBorderRow(${JSON.stringify(b).replace(/"/g, '&quot;')},'out')">+ ${esc(b)}</button>`).join('')
+      : '<span class="card-sub">Kraj graniczy bezpośrednio z Polską - dodatkowe przejścia są opcjonalne (np. przy objeździe).</span>';
+  }
+  if (trHint) {
+    trHint.textContent = info.direct
+      ? `Dla kierunku ${info.name} wystarczy główna granica z Polską, ale w razie potrzeby możesz dopisać inne przekroczenia.`
+      : `Kraj docelowy (${info.name}) wymaga tranzytu - kliknij sugerowane przejście poniżej lub „+ Dodaj przejście”, aby zapisać datę i godzinę przekroczenia kolejnej granicy.`;
+  }
+
+  if (autoUpdateFields && plList.length) {
+    const presets = getAllPresetBorderNames();
+    const outEl = document.getElementById('tripBorderOutCity');
+    const inEl = document.getElementById('tripBorderInCity');
+    if (outEl && (!outEl.value.trim() || presets.has(outEl.value.trim()))) outEl.value = plList[0];
+    if (inEl && (!inEl.value.trim() || presets.has(inEl.value.trim()))) inEl.value = plList[0];
+  }
+}
+
+function addTransitBorderRow(presetCity = '', dir = 'out') {
+  const defDate = dir === 'in'
+    ? (document.getElementById('tripBorderInDate')?.value || document.getElementById('tripEndDate')?.value || todayISO(0))
+    : (document.getElementById('tripBorderOutDate')?.value || document.getElementById('tripStartDate')?.value || todayISO(0));
+  ui.draftTransitBorders.push({
+    id: uid('trb'),
+    dir: dir === 'in' ? 'in' : 'out',
+    city: presetCity || '',
+    date: defDate,
+    time: nowHHMM(0)
+  });
+  renderTransitBordersDraft();
+}
+
+function updateTransitBorderRow(idx, field, val) {
+  if (!ui.draftTransitBorders[idx]) return;
+  ui.draftTransitBorders[idx][field] = val;
+}
+
+function removeTransitBorderRow(idx) {
+  ui.draftTransitBorders.splice(idx, 1);
+  renderTransitBordersDraft();
+}
+
+async function stampTransitBorderGps(idx) {
+  const row = ui.draftTransitBorders[idx];
+  if (!row) return;
+  row.date = todayISO(0);
+  row.time = nowHHMM(0);
+  renderTransitBordersDraft();
+  showToast('Zapisano godzinę granicy tranzytowej - pobieram GPS...');
+  try {
+    const pos = await getPositionPromise(7000);
+    row.city = await reverseGeocode(pos.lat, pos.lon);
+    renderTransitBordersDraft();
+    showToast('Granica tranzytowa: ' + row.city);
+  } catch (e) {
+    showToast('Zapisano datę i godzinę - wpisz nazwę przejścia');
+  }
+}
+
+function renderTransitBordersDraft() {
+  const box = document.getElementById('tripTransitList');
+  if (!box) return;
+  if (!ui.draftTransitBorders.length) {
+    box.innerHTML = '';
+    return;
+  }
+  box.innerHTML = ui.draftTransitBorders.map((tb, idx) => `
+    <div class="transit-row">
+      <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap;">
+        <select class="input" style="padding:6px 8px;font-size:12px;flex:1;min-width:130px;" onchange="updateTransitBorderRow(${idx},'dir',this.value)">
+          <option value="out" ${tb.dir==='out'?'selected':''}>Wyjazd (w stronę celu)</option>
+          <option value="in" ${tb.dir==='in'?'selected':''}>Powrót (w stronę Polski)</option>
+        </select>
+        <button type="button" class="btn btn-primary btn-sm" onclick="stampTransitBorderGps(${idx})">Teraz (GPS)</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="removeTransitBorderRow(${idx})">&times;</button>
+      </div>
+      <div class="row-3">
+        <input type="text" class="input" style="padding:7px 9px;font-size:12.5px;" value="${esc(tb.city)}" placeholder="Przejście (np. Mikulov / Drasenhofen)" onchange="updateTransitBorderRow(${idx},'city',this.value)" />
+        <input type="date" class="input num" style="padding:7px 9px;font-size:12.5px;" value="${esc(tb.date)}" onchange="updateTransitBorderRow(${idx},'date',this.value)" />
+        <input type="time" class="input num" style="padding:7px 9px;font-size:12.5px;" value="${esc(tb.time)}" onchange="updateTransitBorderRow(${idx},'time',this.value)" />
+      </div>
+    </div>`).join('');
+}
+
+function onTripCountryChange(autoBorders = true) {
   const code = document.getElementById('tripCountry').value;
   const info = FOREIGN_RATES[code] || FOREIGN_RATES.DE;
   document.getElementById('tripForeignRate').value = info.rate;
   document.getElementById('tripCurrency').value = info.currency;
   document.getElementById('tripCurLbl').textContent = info.currency;
+  renderCountryBorderChips(code, autoBorders);
   recalcTripPreview();
 }
 
@@ -3079,6 +3643,7 @@ function readTripFromModal() {
     kmRate: parseFloat(document.getElementById('tripKmRate').value) || 1.15,
     advancePln: parseFloat(document.getElementById('tripAdvancePln').value) || 0,
     advanceForeign: parseFloat(document.getElementById('tripAdvanceForeign').value) || 0,
+    transitBorders: ui.draftTransitBorders.map(x => ({ ...x })),
     expenses: ui.draftTripExpenses.map(x => ({ ...x }))
   };
 }
@@ -3142,6 +3707,9 @@ function openTripModal(editId = '', presetType = 'abroad', presetDate = '') {
     document.getElementById('tripAdvanceForeign').value = t.advanceForeign || 0;
     document.getElementById('tripSyncToSchedule').checked = false;
     ui.draftTripExpenses = (t.expenses || []).map(x => ({ ...x }));
+    ui.draftTransitBorders = (t.transitBorders || []).map(x => ({ ...x }));
+    renderCountryBorderChips(t.country || 'DE', false);
+    renderTransitBordersDraft();
     setTripModalType(t.type || 'pl');
   } else {
     const d0 = presetDate || ui.selectedDate || todayISO(0);
@@ -3177,6 +3745,9 @@ function openTripModal(editId = '', presetType = 'abroad', presetDate = '') {
     document.getElementById('tripAdvanceForeign').value = 0;
     document.getElementById('tripSyncToSchedule').checked = true;
     ui.draftTripExpenses = [];
+    ui.draftTransitBorders = [];
+    renderCountryBorderChips('DE', true);
+    renderTransitBordersDraft();
     setTripModalType(presetType);
   }
   onTripTransportChange();
@@ -3252,11 +3823,19 @@ function printTripPdf(tripId) {
   const sigImg = state.profile.signatureData ? `<img src="${state.profile.signatureData}" style="max-height:58px;display:block;margin-bottom:4px;"/>` : '<div style="height:44px;"></div>';
   const logoSrc = document.querySelector('.topbar-logo-img')?.src || '';
 
+  const transitOutRows = (t.transitBorders || []).filter(tb => tb.dir !== 'in').map((tb, i) =>
+    `<tr><td>2.${i + 1}. Przekroczenie granicy tranzytowej / docelowej (wyjazd)</td><td>${esc(tb.city)}</td><td>${fmtDatePL(tb.date)}</td><td>${esc(tb.time)}</td></tr>`
+  ).join('');
+  const transitInRows = (t.transitBorders || []).filter(tb => tb.dir === 'in').map((tb, i) =>
+    `<tr><td>3.${i + 1}. Przekroczenie granicy tranzytowej / docelowej (powrót)</td><td>${esc(tb.city)}</td><td>${fmtDatePL(tb.date)}</td><td>${esc(tb.time)}</td></tr>`
+  ).join('');
   const routeRows = isAb ? `
-    <tr><td>1. Wyjazd z kraju / start</td><td>${esc(t.startCity)}</td><td>${fmtDatePL(t.startDate)}</td><td>${esc(t.startTime)}</td></tr>
-    <tr><td><strong>2. Przekroczenie granicy (wyjazd z Polski)</strong></td><td><strong>${esc(t.borderOutCity)}</strong></td><td><strong>${fmtDatePL(t.borderOutDate)}</strong></td><td><strong>${esc(t.borderOutTime)}</strong></td></tr>
-    <tr><td><strong>3. Przekroczenie granicy (powrót do Polski)</strong></td><td><strong>${esc(t.borderInCity)}</strong></td><td><strong>${fmtDatePL(t.borderInDate)}</strong></td><td><strong>${esc(t.borderInTime)}</strong></td></tr>
-    <tr><td>4. Powrót / zakończenie</td><td>${esc(t.endCity)}</td><td>${fmtDatePL(t.endDate)}</td><td>${esc(t.endTime)}</td></tr>`
+    <tr><td>1. Wyjazd w podróż służbową (start)</td><td>${esc(t.startCity)}</td><td>${fmtDatePL(t.startDate)}</td><td>${esc(t.startTime)}</td></tr>
+    <tr><td><strong>2. Przekroczenie granicy Polski (wyjazd)</strong></td><td><strong>${esc(t.borderOutCity)}</strong></td><td><strong>${fmtDatePL(t.borderOutDate)}</strong></td><td><strong>${esc(t.borderOutTime)}</strong></td></tr>
+    ${transitOutRows}
+    ${transitInRows}
+    <tr><td><strong>3. Przekroczenie granicy Polski (powrót)</strong></td><td><strong>${esc(t.borderInCity)}</strong></td><td><strong>${fmtDatePL(t.borderInDate)}</strong></td><td><strong>${esc(t.borderInTime)}</strong></td></tr>
+    <tr><td>4. Zakończenie podróży (powrót)</td><td>${esc(t.endCity)}</td><td>${fmtDatePL(t.endDate)}</td><td>${esc(t.endTime)}</td></tr>`
   : `
     <tr><td>1. Wyjazd</td><td>${esc(t.startCity)}</td><td>${fmtDatePL(t.startDate)}</td><td>${esc(t.startTime)}</td></tr>
     <tr><td>2. Powrót</td><td>${esc(t.endCity)}</td><td>${fmtDatePL(t.endDate)}</td><td>${esc(t.endTime)}</td></tr>`;
@@ -3426,6 +4005,8 @@ function saveSettingsFromUI() {
   state.settings.defaultKmRate = parseFloat(document.getElementById('setKmRate').value) || 1.15;
   const aiKeyEl = document.getElementById('setGeminiKey');
   if (aiKeyEl) state.settings.geminiApiKey = aiKeyEl.value.trim();
+  const balScopeEl = document.getElementById('setBalanceScope');
+  if (balScopeEl) state.settings.balanceScope = balScopeEl.value;
 
   const qy = Number(document.getElementById('setQuotaYear').value) || new Date().getFullYear();
   const q = getYearQuota(qy);
@@ -3625,6 +4206,13 @@ function renderSettings() {
             <label class="switch"><input type="checkbox" id="setCountEmpty" ${state.settings.countEmptyPastWorkdays ? 'checked' : ''}><span class="slider"></span></label>
           </div>
           <div class="field">
+            <label>Domyślny tryb salda skumulowanego (Σ)</label>
+            <select id="setBalanceScope" class="input">
+              <option value="monthly" ${(state.settings.balanceScope || 'monthly')==='monthly'?'selected':''}>Miesięczne (zeruje się 1. dnia każdego miesiąca)</option>
+              <option value="yearly" ${state.settings.balanceScope==='yearly'?'selected':''}>Roczne (sumuje się narastająco przez cały rok)</option>
+            </select>
+          </div>
+          <div class="field">
             <label>Norma referencyjna (SOLL) wg dnia tygodnia (godz.)</label>
             <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;">
               ${wds.map(([idx, lbl]) => `
@@ -3681,10 +4269,16 @@ function renderSettings() {
             <div class="field"><label>Korekta wyjścia (min)</label><input type="number" id="setDepOff" class="input num" value="${state.settings.gpsLeaveOffsetMin}" /></div>
           </div>
 
-          <div class="card-sub" style="font-weight:800;margin-top:6px;">Linki wyzwalające pod MacroDroid / Samsung:</div>
-          <div class="code-box">Start (+${state.settings.gpsArriveOffsetMin} min): ${esc(urlIn)}</div>
-          <div class="code-box">Koniec (${state.settings.gpsLeaveOffsetMin} min): ${esc(urlOut)}</div>
-          <div class="card-sub" style="margin-top:6px;">W MacroDroid (darmowy z Google Play) utwórz 2 makra: 1) Wyzwalacz „Strefa lokalizacji - Wejście” (lub Wi-Fi firmowe) -> Akcja „Otwórz stronę / URL” z linkiem Start; 2) Wyzwalacz „Wyjście ze strefy” -> link Koniec.</div>
+          <div class="card-sub" style="font-weight:800;margin-top:6px;">Linki wyzwalające pod Samsung „Tryby i procedury” lub MacroDroid:</div>
+          <div class="code-box" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span style="min-width:0;overflow-wrap:anywhere;">Start (+${state.settings.gpsArriveOffsetMin} min): ${esc(urlIn)}</span>
+            <button type="button" class="btn btn-soft btn-sm" style="flex-shrink:0;" onclick="copyAutoUrl('in')">Kopiuj</button>
+          </div>
+          <div class="code-box" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span style="min-width:0;overflow-wrap:anywhere;">Koniec (${state.settings.gpsLeaveOffsetMin} min): ${esc(urlOut)}</span>
+            <button type="button" class="btn btn-soft btn-sm" style="flex-shrink:0;" onclick="copyAutoUrl('out')">Kopiuj</button>
+          </div>
+          <div class="card-sub" style="margin-top:6px;">Na Samsungu (Ustawienia &gt; Tryby i procedury &gt; Procedury) utwórz 2 procedury: 1) Przybycie na parking firmy (lub Wi-Fi firmowe) &rarr; Otwórz stronę internetową (link Start); 2) Opuszczenie parkingu &rarr; Otwórz stronę internetową (link Koniec).</div>
 
           <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:10px;">
             <div class="card-sub" style="font-weight:800;margin-bottom:6px;">Import zaległych dni z Osi czasu Google Maps (JSON)</div>
@@ -3810,10 +4404,11 @@ function applyTheme(id) {
 
 function renderAll() {
   document.documentElement.setAttribute('data-theme', state.theme || 'light-blue');
-  const cum = buildCumulativeMap(todayISO(0));
+  const cumM = buildCumulativeMap(todayISO(0), 'monthly');
+  const cumY = buildCumulativeMap(todayISO(0), 'yearly');
   const isFlex = isFlexModeOnDate(todayISO(0));
   document.getElementById('topUserCompany').textContent = `Czas Pracy · ${state.profile.company || 'Winkhaus Polska'}`;
-  document.getElementById('topStatusSub').textContent = `${isFlex ? 'Nienormowany' : 'Normowany'} · Saldo: ${fmtSignedDec(cum.finalBalance)}`;
+  document.getElementById('topStatusSub').textContent = `${isFlex ? 'Nienormowany' : 'Normowany'} · Mies.: ${fmtSignedDec(cumM.finalBalance)} · Rok: ${fmtSignedDec(cumY.finalBalance)}`;
 
   if (ui.tab === 'daily') renderDaily();
   else if (ui.tab === 'month') renderMonth();
@@ -3914,7 +4509,15 @@ function fbStartSync() {
       try {
         fbApplyingRemote = true;
         const parsed = JSON.parse(d.payload);
-        state = { ...defaultState(), ...parsed };
+        const def = defaultState();
+        state = {
+          ...def,
+          ...parsed,
+          profile: { ...def.profile, ...(parsed.profile || {}) },
+          settings: { ...def.settings, ...(parsed.settings || {}) },
+          yearQuotas: { ...def.yearQuotas, ...(parsed.yearQuotas || {}) },
+          activities: mergeDefaultActivities(parsed.activities)
+        };
         localStorage.setItem(WT_STORAGE_KEY, JSON.stringify(state));
         fbApplyingRemote = false;
         const seededCloud = applyPreseed2026IfNeeded(false);
@@ -3922,10 +4525,35 @@ function fbStartSync() {
         if (seededCloud > 0) showToast(`Zsynchronizowano i dograno ${seededCloud} dni z 2026 r.`);
       } catch (e) { fbApplyingRemote = false; }
     }
+    if (pendingAutoCloudPush) {
+      pendingAutoCloudPush = false;
+      fbSchedulePush();
+    }
     setCloudStatus('ok', 'Online');
     if (!state.settings.geminiApiKey) fbPullGeminiKeyFromOrganizer(true, false);
   }, () => setCloudStatus('err', 'Offline'));
+  if (pendingAutoCloudPush) {
+    pendingAutoCloudPush = false;
+    fbSchedulePush();
+  }
   if (!state.settings.geminiApiKey) fbPullGeminiKeyFromOrganizer(true, false);
+}
+
+function copyAutoUrl(kind) {
+  const baseUrl = window.location.origin && window.location.origin !== 'null'
+    ? (window.location.origin + window.location.pathname)
+    : 'https://peterszubisk.github.io/czas-pracy-index.html/';
+  const url = `${baseUrl}?auto=${kind === 'out' ? 'checkout' : 'checkin'}&token=${state.settings.autoToken}`;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => showToast('Skopiowano link ' + (kind === 'out' ? 'Koniec pracy' : 'Start pracy'))).catch(() => showToast('Zaznacz link ręcznie'));
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = url;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); showToast('Skopiowano link ' + (kind === 'out' ? 'Koniec pracy' : 'Start pracy')); } catch (e) {}
+    document.body.removeChild(ta);
+  }
 }
 
 function readGeminiKeyFromLocalOrganizer() {
@@ -4117,6 +4745,7 @@ function mapImportedStatus(rawStatus, hasTimes = false) {
   if (s === 'wolne' || s === 'weekend' || s === 'sobota' || s === 'niedziela' || s === 'dzien wolny' || s === 'feiertag' || s === 'swieto') {
     return hasTimes ? 'office' : null;
   }
+  if (s.includes('na zadanie') || s === 'uz' || s === 'vacation_on_demand') return 'vacation_on_demand';
   if (s.includes('za swieto') || s.includes('swieto odbior') || s === 'holiday_comp') return 'holiday_comp';
   if (s.includes('okoliczno') || s.includes('sila wyz') || s === 'special_leave') return 'special_leave';
   if (s.includes('urlop') || s.includes('urlaub') || s === 'uw' || s === 'vacation') return 'vacation';
@@ -4457,7 +5086,7 @@ async function handlePhotoImportFile(e) {
     const promptText = `Odczytaj tabelę lub grafik czasu pracy z tego obrazu i zwróć WYŁĄCZNIE poprawny JSON (tablicę obiektów bez żadnego tekstu wokół ani bloków markdown).
 Każdy obiekt w tablicy ma pola:
 - "date": "YYYY-MM-DD" (jeśli brak roku na obrazku, użyj podpowiedzi "${hint || new Date().getFullYear()}")
-- "status": jedno z dokładnie: "office" (Praca / W biurze / Bei der Arbeit), "homeoffice" (HomeOffice), "vacation" (Urlop / Urlaub), "trip_pl" (Podróż służbowa krajowa), "trip_abroad" (Podróż służbowa zagraniczna / Geschäftsreise), "holiday_comp" (Urlop za Święto), "overtime" (Nadgodziny), "overtime_off" (Odbiór nadgodzin), "private_exit" (Wyjazd prywatny), "other_place" (Praca w innym miejscu), "sick" (Chorobowe / L4), "special_leave" (Urlop okolicznościowy)
+- "status": jedno z dokładnie: "office" (Praca / W biurze / Bei der Arbeit), "homeoffice" (HomeOffice), "vacation" (Urlop / Urlaub), "vacation_on_demand" (Urlop na żądanie), "trip_pl" (Podróż służbowa krajowa), "trip_abroad" (Podróż służbowa zagraniczna / Geschäftsreise), "holiday_comp" (Urlop za Święto), "overtime" (Nadgodziny), "overtime_off" (Odbiór nadgodzin), "private_exit" (Wyjazd prywatny), "other_place" (Praca w innym miejscu), "sick" (Chorobowe / L4), "special_leave" (Urlop okolicznościowy)
 - "start": godzina wejścia "HH:MM" (lub "" dla urlopu/wolnego)
 - "end": godzina wyjścia "HH:MM" (lub "" dla urlopu/wolnego)
 - "breakMin": liczba minut przerwy (0 jeśli brak)
@@ -4465,7 +5094,7 @@ Każdy obiekt w tablicy ma pola:
 
 WAŻNE REGUŁY:
 1. Pomiń dni ze statusem "Wolne", weekendy bez pracy oraz puste wiersze ze statusem "Praca", które mają puste godziny albo 0,00 / 00:00.
-2. Zawsze uwzględnij dni oznaczone jako "Urlop", "HomeOffice", "Chorobowe", "Urlop za Święto", nawet jeśli nie mają wpisanych godzin.
+2. Zawsze uwzględnij dni oznaczone jako "Urlop", "Urlop na żądanie", "HomeOffice", "Chorobowe", "Urlop za Święto", nawet jeśli nie mają wpisanych godzin.
 3. Jeśli na obrazie godziny są w formacie dziesiętnym (np. 8,50 lub 17,25), przelicz je na zegarowy 24h "HH:MM" (np. "08:30", "17:15").
 4. Zwróć WYŁĄCZNIE czystą tablicę JSON.`;
 
