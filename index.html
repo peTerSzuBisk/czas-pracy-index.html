@@ -882,7 +882,7 @@
     <div id="impPanelExcel">
       <div class="import-drop">
         <div style="font-size:14px;font-weight:800;margin-bottom:4px;">Wgraj swój plik Excel (.xlsx, .xls) lub CSV</div>
-        <div class="card-sub" style="margin-bottom:12px;">Obsługuje wielomiesięczne arkusze obok siebie (jak Twój Excel) oraz standardowe tabele pionowe. Puste przyszłe dni bez godzin są pomijane automatycznie.</div>
+        <div class="card-sub" style="margin-bottom:12px;">Obsługuje wielomiesięczne arkusze obok siebie (jak Twój Excel), arkusz Kom.Geh. oraz standardowe tabele pionowe.</div>
         <label class="btn btn-primary" style="cursor:pointer;">
           Wybierz plik Excel / CSV
           <input type="file" id="impExcelInput" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" style="display:none;" onchange="handleExcelImportFile(event)" />
@@ -894,10 +894,10 @@
     <div id="impPanelPhoto" style="display:none;">
       <div class="import-drop">
         <div style="font-size:14px;font-weight:800;margin-bottom:4px;">Skanuj zdjęcie grafiku, tabeli lub zrzut ekranu (AI)</div>
-        <div class="card-sub" style="margin-bottom:10px;">Zrób zdjęcie z monitora / kartki albo wgraj zrzut ekranu. AI rozpozna daty, statusy (Praca, Urlop, HomeOffice, Delegacja...) oraz godziny wejścia i wyjścia.</div>
+        <div class="card-sub" style="margin-bottom:10px;">Zrób zdjęcie z monitora / kartki albo wgraj zrzut ekranu. AI automatycznie dobiera aktywny model Gemini z Twojego klucza.</div>
         <div class="field" style="max-width:340px;margin:0 auto 10px;text-align:left;">
-          <label>Podpowiedź okresu (opcjonalnie, np. 2026-11 jeśli rok nie jest widoczny)</label>
-          <input type="text" id="impPhotoHint" class="input" placeholder="np. Listopad 2026" />
+          <label>Podpowiedź okresu (opcjonalnie, np. Październik 2026)</label>
+          <input type="text" id="impPhotoHint" class="input" placeholder="np. Październik 2026" />
         </div>
         <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
           <label class="btn btn-soft" style="cursor:pointer;">
@@ -1120,7 +1120,8 @@ function defaultState() {
       flexStartDate: '2027-01-01',
       resetBalanceOnFlex: false,
       initialBalance: 0,
-      trackingStartDate: '2026-12-01',
+      trackingStartDate: '2026-01-19',
+      preseed2026Applied: false,
       countEmptyPastWorkdays: false,
       defaultBreakMin: 0,
       weekdayTargets: [0, 8, 8, 8, 8, 8, 0], // Nd..Sb
@@ -3742,7 +3743,7 @@ function renderSettings() {
           <div class="card-head">
             <div>
               <div class="card-title">Import z Excela / Zdjęcia (AI Gemini)</div>
-              <div class="card-sub">Klucz AI pobiera się automatycznie z bazy Firebase Organizera</div>
+              <div class="card-sub">Klucz AI pobiera się sam z Organizera · dane 2026 ze zdjęć są wbudowane</div>
             </div>
             <span class="badge ${state.settings.geminiApiKey ? 'b-ok' : 'b-warn'}">${state.settings.geminiApiKey ? 'Klucz AI zapisany' : 'Brak klucza AI'}</span>
           </div>
@@ -3754,6 +3755,7 @@ function renderSettings() {
             <button type="button" class="btn btn-primary btn-sm" style="flex:1;" onclick="openImportModal('excel')">Import Excel / CSV</button>
             <button type="button" class="btn btn-soft btn-sm" style="flex:1;" onclick="openImportModal('photo')">Skanuj zdjęcie (AI)</button>
             <button type="button" class="btn btn-soft btn-sm" style="flex:1;" onclick="fbPullGeminiKeyFromOrganizer(false, true)">Pobierz klucz z Organizera</button>
+            <button type="button" class="btn btn-soft btn-sm" style="flex:1;" onclick="openPreseed2026InImportModal()">Dane 2026 ze zdjęć (160 dni)</button>
           </div>
         </div>
 
@@ -3915,7 +3917,9 @@ function fbStartSync() {
         state = { ...defaultState(), ...parsed };
         localStorage.setItem(WT_STORAGE_KEY, JSON.stringify(state));
         fbApplyingRemote = false;
+        const seededCloud = applyPreseed2026IfNeeded(false);
         renderAll();
+        if (seededCloud > 0) showToast(`Zsynchronizowano i dograno ${seededCloud} dni z 2026 r.`);
       } catch (e) { fbApplyingRemote = false; }
     }
     setCloudStatus('ok', 'Online');
@@ -3956,7 +3960,6 @@ async function fbPullGeminiKeyFromOrganizer(silent = true, force = false) {
     return state.settings.geminiApiKey.trim();
   }
 
-  // 1. Odczyt bezpośrednio z bazy Firebase Organizera (kolekcja dom / dokument budget)
   if (fbDb && fbUser) {
     try {
       const snap = await fbDb.collection('dom').doc('budget').get();
@@ -3975,7 +3978,6 @@ async function fbPullGeminiKeyFromOrganizer(silent = true, force = false) {
     } catch (e) {}
   }
 
-  // 2. Fallback: wspólny localStorage na tej samej domenie (peterszubisk.github.io)
   const localKey = readGeminiKeyFromLocalOrganizer();
   if (localKey) return applyFetchedOrganizerKey(localKey, silent);
 
@@ -3990,6 +3992,43 @@ async function fbPullGeminiKeyFromOrganizer(silent = true, force = false) {
   return '';
 }
 
+
+/* =====================================================================
+   WCZYTANE DANE HISTORYCZNE 2026 (ZE ZDJĘĆ: STY - WRZ + LIS - GRU 2026)
+   ===================================================================== */
+const PRESEED_2026_DAYS = {"2026-01-19": {"segments": [{"id": "seed26_1", "activityId": "office", "start": "08:06", "end": "16:32", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-01-20": {"segments": [{"id": "seed26_2", "activityId": "office", "start": "08:07", "end": "17:31", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-01-21": {"segments": [{"id": "seed26_3", "activityId": "office", "start": "08:31", "end": "16:33", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-01-22": {"segments": [{"id": "seed26_4", "activityId": "office", "start": "08:31", "end": "17:03", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-01-23": {"segments": [{"id": "seed26_5", "activityId": "office", "start": "08:28", "end": "16:05", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-01-26": {"segments": [{"id": "seed26_6", "activityId": "office", "start": "08:51", "end": "16:20", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-01-27": {"segments": [{"id": "seed26_7", "activityId": "office", "start": "08:43", "end": "16:45", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-01-28": {"segments": [{"id": "seed26_8", "activityId": "office", "start": "08:30", "end": "16:38", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-01-29": {"segments": [{"id": "seed26_9", "activityId": "office", "start": "08:29", "end": "16:30", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-01-30": {"segments": [{"id": "seed26_10", "activityId": "office", "start": "08:40", "end": "16:05", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-02-02": {"segments": [{"id": "seed26_11", "activityId": "office", "start": "08:42", "end": "16:46", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-02-03": {"segments": [{"id": "seed26_12", "activityId": "office", "start": "08:44", "end": "17:46", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-02-04": {"segments": [{"id": "seed26_13", "activityId": "office", "start": "08:39", "end": "16:30", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-02-05": {"segments": [{"id": "seed26_14", "activityId": "office", "start": "09:17", "end": "17:17", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-02-06": {"segments": [{"id": "seed26_15", "activityId": "office", "start": "08:52", "end": "17:29", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-02-09": {"segments": [{"id": "seed26_16", "activityId": "office", "start": "09:08", "end": "17:51", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-02-10": {"segments": [{"id": "seed26_17", "activityId": "office", "start": "08:39", "end": "16:41", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-02-11": {"segments": [{"id": "seed26_18", "activityId": "office", "start": "08:30", "end": "16:43", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-02-12": {"segments": [{"id": "seed26_19", "activityId": "office", "start": "07:58", "end": "16:15", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-02-13": {"segments": [{"id": "seed26_20", "activityId": "office", "start": "09:05", "end": "15:45", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-02-16": {"segments": [{"id": "seed26_21", "activityId": "office", "start": "08:05", "end": "17:53", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-02-17": {"segments": [{"id": "seed26_22", "activityId": "office", "start": "08:29", "end": "16:26", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-02-18": {"segments": [{"id": "seed26_23", "activityId": "office", "start": "08:35", "end": "17:26", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-02-19": {"segments": [{"id": "seed26_24", "activityId": "office", "start": "08:28", "end": "16:13", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-02-20": {"segments": [{"id": "seed26_25", "activityId": "office", "start": "08:17", "end": "16:51", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-02-23": {"segments": [{"id": "seed26_26", "activityId": "office", "start": "08:45", "end": "09:55", "breakMin": 0, "note": "", "location": ""}, {"id": "seed26_27", "activityId": "office", "start": "10:40", "end": "16:35", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-02-24": {"segments": [{"id": "seed26_28", "activityId": "office", "start": "08:50", "end": "17:21", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-02-25": {"segments": [{"id": "seed26_29", "activityId": "office", "start": "08:42", "end": "16:45", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-02-26": {"segments": [{"id": "seed26_30", "activityId": "office", "start": "08:55", "end": "16:46", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-02-27": {"segments": [{"id": "seed26_31", "activityId": "office", "start": "08:47", "end": "16:05", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-03-02": {"segments": [{"id": "seed26_32", "activityId": "office", "start": "09:00", "end": "16:52", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-03-03": {"segments": [{"id": "seed26_33", "activityId": "office", "start": "08:51", "end": "17:07", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-03-04": {"segments": [{"id": "seed26_34", "activityId": "office", "start": "09:01", "end": "17:16", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-03-05": {"segments": [{"id": "seed26_35", "activityId": "office", "start": "17:01", "end": "17:01", "breakMin": 0, "note": "Wpis 0,00 h z PDF - sprawdź", "location": ""}], "targetOverride": null}, "2026-03-06": {"segments": [{"id": "seed26_36", "activityId": "office", "start": "08:45", "end": "16:19", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-04-29": {"segments": [{"id": "seed26_37", "activityId": "office", "start": "08:30", "end": "19:00", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-04-30": {"segments": [{"id": "seed26_38", "activityId": "office", "start": "07:00", "end": "08:30", "breakMin": 0, "note": "", "location": ""}, {"id": "seed26_39", "activityId": "office", "start": "09:48", "end": "15:00", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-05-22": {"segments": [{"id": "seed26_40", "activityId": "office", "start": "09:09", "end": "17:09", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-05-25": {"segments": [{"id": "seed26_41", "activityId": "office", "start": "08:00", "end": "18:00", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-05-26": {"segments": [{"id": "seed26_42", "activityId": "office", "start": "08:03", "end": "17:09", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-05-27": {"segments": [{"id": "seed26_43", "activityId": "office", "start": "08:09", "end": "17:00", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-05-28": {"segments": [{"id": "seed26_44", "activityId": "office", "start": "08:00", "end": "16:00", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-05-29": {"segments": [{"id": "seed26_45", "activityId": "office", "start": "09:46", "end": "17:15", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-06-01": {"segments": [{"id": "seed26_46", "activityId": "office", "start": "08:18", "end": "16:09", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-06-02": {"segments": [{"id": "seed26_47", "activityId": "office", "start": "08:11", "end": "15:30", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-06-03": {"segments": [{"id": "seed26_48", "activityId": "office", "start": "08:18", "end": "16:03", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-06-05": {"segments": [{"id": "seed26_49", "activityId": "vacation", "start": "", "end": "", "breakMin": 0, "note": "Długi weekend po Bożym Ciele", "location": ""}], "targetOverride": null}, "2026-06-08": {"segments": [{"id": "seed26_50", "activityId": "office", "start": "08:03", "end": "16:09", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-06-09": {"segments": [{"id": "seed26_51", "activityId": "office", "start": "08:30", "end": "15:30", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-06-10": {"segments": [{"id": "seed26_52", "activityId": "office", "start": "08:00", "end": "16:36", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-06-11": {"segments": [{"id": "seed26_53", "activityId": "office", "start": "08:06", "end": "16:00", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-06-12": {"segments": [{"id": "seed26_54", "activityId": "office", "start": "08:54", "end": "16:06", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-06-15": {"segments": [{"id": "seed26_55", "activityId": "office", "start": "08:30", "end": "13:30", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-06-16": {"segments": [{"id": "seed26_56", "activityId": "office", "start": "09:00", "end": "16:33", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-06-17": {"segments": [{"id": "seed26_57", "activityId": "office", "start": "08:00", "end": "16:00", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-06-18": {"segments": [{"id": "seed26_58", "activityId": "office", "start": "09:30", "end": "17:00", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-06-19": {"segments": [{"id": "seed26_59", "activityId": "office", "start": "08:30", "end": "17:00", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-06-22": {"segments": [{"id": "seed26_60", "activityId": "office", "start": "08:30", "end": "17:11", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-06-23": {"segments": [{"id": "seed26_61", "activityId": "office", "start": "08:54", "end": "16:43", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-06-24": {"segments": [{"id": "seed26_62", "activityId": "office", "start": "08:00", "end": "16:00", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-06-25": {"segments": [{"id": "seed26_63", "activityId": "office", "start": "08:51", "end": "17:05", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-06-26": {"segments": [{"id": "seed26_64", "activityId": "office", "start": "07:03", "end": "18:02", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-07-01": {"segments": [{"id": "seed26_65", "activityId": "office", "start": "07:45", "end": "15:38", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-07-02": {"segments": [{"id": "seed26_66", "activityId": "office", "start": "08:17", "end": "15:46", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-07-03": {"segments": [{"id": "seed26_67", "activityId": "office", "start": "08:55", "end": "17:02", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-07-06": {"segments": [{"id": "seed26_68", "activityId": "office", "start": "08:36", "end": "17:01", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-07-07": {"segments": [{"id": "seed26_69", "activityId": "office", "start": "08:44", "end": "19:36", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-07-08": {"segments": [{"id": "seed26_70", "activityId": "office", "start": "08:51", "end": "17:19", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-07-09": {"segments": [{"id": "seed26_71", "activityId": "vacation", "start": "", "end": "", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-07-10": {"segments": [{"id": "seed26_72", "activityId": "vacation", "start": "", "end": "", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-07-13": {"segments": [{"id": "seed26_73", "activityId": "office", "start": "08:24", "end": "16:49", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-07-14": {"segments": [{"id": "seed26_74", "activityId": "office", "start": "08:22", "end": "11:00", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-07-15": {"segments": [{"id": "seed26_75", "activityId": "vacation", "start": "", "end": "", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-07-16": {"segments": [{"id": "seed26_76", "activityId": "office", "start": "08:23", "end": "16:15", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-07-17": {"segments": [{"id": "seed26_77", "activityId": "office", "start": "08:43", "end": "17:09", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-07-20": {"segments": [{"id": "seed26_78", "activityId": "office", "start": "08:08", "end": "16:54", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-07-21": {"segments": [{"id": "seed26_79", "activityId": "office", "start": "07:39", "end": "17:07", "breakMin": 0, "note": "kor. -0,95", "location": ""}], "targetOverride": null}, "2026-07-22": {"segments": [{"id": "seed26_80", "activityId": "office", "start": "07:49", "end": "16:45", "breakMin": 0, "note": "kor. +0,76", "location": ""}], "targetOverride": null}, "2026-07-23": {"segments": [{"id": "seed26_81", "activityId": "office", "start": "09:34", "end": "17:05", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-07-24": {"segments": [{"id": "seed26_82", "activityId": "office", "start": "09:35", "end": "16:59", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-07-27": {"segments": [{"id": "seed26_83", "activityId": "office", "start": "08:23", "end": "17:15", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-07-28": {"segments": [{"id": "seed26_84", "activityId": "office", "start": "09:03", "end": "15:08", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-07-29": {"segments": [{"id": "seed26_85", "activityId": "office", "start": "08:18", "end": "16:52", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-07-30": {"segments": [{"id": "seed26_86", "activityId": "office", "start": "08:47", "end": "16:38", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-07-31": {"segments": [{"id": "seed26_87", "activityId": "office", "start": "09:03", "end": "16:24", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-08-03": {"segments": [{"id": "seed26_88", "activityId": "office", "start": "09:17", "end": "17:37", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-08-04": {"segments": [{"id": "seed26_89", "activityId": "office", "start": "08:50", "end": "14:41", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-08-05": {"segments": [{"id": "seed26_90", "activityId": "office", "start": "08:04", "end": "09:24", "breakMin": 0, "note": "Sprawdź godziny ze zdjęcia", "location": ""}, {"id": "seed26_91", "activityId": "office", "start": "12:06", "end": "17:31", "breakMin": 0, "note": "Sprawdź godziny ze zdjęcia", "location": ""}], "targetOverride": null}, "2026-08-06": {"segments": [{"id": "seed26_92", "activityId": "office", "start": "09:14", "end": "15:00", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-08-07": {"segments": [{"id": "seed26_93", "activityId": "office", "start": "08:44", "end": "17:39", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-08-08": {"segments": [{"id": "seed26_94", "activityId": "overtime", "start": "09:00", "end": "10:33", "breakMin": 0, "note": "Sobota 1,55 h - sprawdź dokładne godziny", "location": ""}], "targetOverride": null}, "2026-08-10": {"segments": [{"id": "seed26_95", "activityId": "holiday_comp", "start": "", "end": "", "breakMin": 0, "note": "Za 15.08 Wniebowzięcie NMP", "location": ""}], "targetOverride": null}, "2026-08-11": {"segments": [{"id": "seed26_96", "activityId": "office", "start": "08:14", "end": "16:40", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-08-12": {"segments": [{"id": "seed26_97", "activityId": "office", "start": "08:15", "end": "17:37", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-08-13": {"segments": [{"id": "seed26_98", "activityId": "office", "start": "08:37", "end": "17:39", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-08-14": {"segments": [{"id": "seed26_99", "activityId": "office", "start": "08:54", "end": "17:25", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-08-17": {"segments": [{"id": "seed26_100", "activityId": "office", "start": "09:01", "end": "17:00", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-08-18": {"segments": [{"id": "seed26_101", "activityId": "vacation", "start": "", "end": "", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-08-19": {"segments": [{"id": "seed26_102", "activityId": "office", "start": "08:19", "end": "15:53", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-08-20": {"segments": [{"id": "seed26_103", "activityId": "office", "start": "08:01", "end": "15:52", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-08-21": {"segments": [{"id": "seed26_104", "activityId": "office", "start": "08:22", "end": "15:46", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-08-24": {"segments": [{"id": "seed26_105", "activityId": "vacation", "start": "", "end": "", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-08-25": {"segments": [{"id": "seed26_106", "activityId": "office", "start": "08:51", "end": "15:56", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-08-26": {"segments": [{"id": "seed26_107", "activityId": "office", "start": "08:54", "end": "14:22", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-08-27": {"segments": [{"id": "seed26_108", "activityId": "office", "start": "07:20", "end": "17:49", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-08-28": {"segments": [{"id": "seed26_109", "activityId": "vacation", "start": "", "end": "", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-08-31": {"segments": [{"id": "seed26_110", "activityId": "office", "start": "07:28", "end": "18:00", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-09-01": {"segments": [{"id": "seed26_111", "activityId": "office", "start": "08:01", "end": "17:30", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-09-02": {"segments": [{"id": "seed26_112", "activityId": "office", "start": "08:15", "end": "16:36", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-09-03": {"segments": [{"id": "seed26_113", "activityId": "office", "start": "09:16", "end": "17:29", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-09-04": {"segments": [{"id": "seed26_114", "activityId": "office", "start": "08:45", "end": "17:00", "breakMin": 0, "note": "+18min/0,30", "location": ""}], "targetOverride": null}, "2026-09-07": {"segments": [{"id": "seed26_115", "activityId": "office", "start": "11:44", "end": "17:09", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-09-08": {"segments": [{"id": "seed26_116", "activityId": "office", "start": "08:57", "end": "17:17", "breakMin": 0, "note": "+21min/0,35", "location": ""}], "targetOverride": null}, "2026-09-09": {"segments": [{"id": "seed26_117", "activityId": "office", "start": "08:32", "end": "17:11", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-09-10": {"segments": [{"id": "seed26_118", "activityId": "office", "start": "08:48", "end": "17:30", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-09-11": {"segments": [{"id": "seed26_119", "activityId": "office", "start": "08:55", "end": "17:00", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-09-14": {"segments": [{"id": "seed26_120", "activityId": "office", "start": "08:00", "end": "18:35", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-09-15": {"segments": [{"id": "seed26_121", "activityId": "vacation", "start": "", "end": "", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-09-16": {"segments": [{"id": "seed26_122", "activityId": "vacation", "start": "", "end": "", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-09-17": {"segments": [{"id": "seed26_123", "activityId": "vacation", "start": "", "end": "", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-09-18": {"segments": [{"id": "seed26_124", "activityId": "vacation", "start": "", "end": "", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-09-21": {"segments": [{"id": "seed26_125", "activityId": "office", "start": "08:15", "end": "17:09", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-09-22": {"segments": [{"id": "seed26_126", "activityId": "office", "start": "08:08", "end": "10:15", "breakMin": 0, "note": "", "location": ""}, {"id": "seed26_127", "activityId": "office", "start": "11:55", "end": "16:15", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-09-23": {"segments": [{"id": "seed26_128", "activityId": "office", "start": "08:50", "end": "16:45", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-09-24": {"segments": [{"id": "seed26_129", "activityId": "office", "start": "08:40", "end": "17:24", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-09-25": {"segments": [{"id": "seed26_130", "activityId": "office", "start": "08:00", "end": "16:00", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-09-28": {"segments": [{"id": "seed26_131", "activityId": "office", "start": "09:39", "end": "16:24", "breakMin": 0, "note": "+1,24", "location": ""}], "targetOverride": null}, "2026-09-29": {"segments": [{"id": "seed26_132", "activityId": "office", "start": "07:44", "end": "15:45", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-09-30": {"segments": [{"id": "seed26_133", "activityId": "office", "start": "09:15", "end": "14:00", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-11-02": {"segments": [{"id": "seed26_134", "activityId": "office", "start": "08:03", "end": "17:07", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-11-03": {"segments": [{"id": "seed26_135", "activityId": "office", "start": "08:50", "end": "17:58", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-11-04": {"segments": [{"id": "seed26_136", "activityId": "office", "start": "08:20", "end": "17:55", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-11-05": {"segments": [{"id": "seed26_137", "activityId": "office", "start": "08:05", "end": "16:37", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-11-06": {"segments": [{"id": "seed26_138", "activityId": "office", "start": "08:07", "end": "17:35", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-11-09": {"segments": [{"id": "seed26_139", "activityId": "office", "start": "08:45", "end": "17:52", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-11-10": {"segments": [{"id": "seed26_140", "activityId": "office", "start": "08:08", "end": "15:46", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-11-12": {"segments": [{"id": "seed26_141", "activityId": "homeoffice", "start": "08:00", "end": "16:00", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-11-13": {"segments": [{"id": "seed26_142", "activityId": "homeoffice", "start": "08:00", "end": "16:00", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-11-16": {"segments": [{"id": "seed26_143", "activityId": "office", "start": "09:30", "end": "17:25", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-11-17": {"segments": [{"id": "seed26_144", "activityId": "office", "start": "08:00", "end": "16:00", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-11-18": {"segments": [{"id": "seed26_145", "activityId": "office", "start": "08:00", "end": "16:00", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-11-19": {"segments": [{"id": "seed26_146", "activityId": "office", "start": "08:00", "end": "16:00", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-11-20": {"segments": [{"id": "seed26_147", "activityId": "office", "start": "07:58", "end": "16:16", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-11-23": {"segments": [{"id": "seed26_148", "activityId": "office", "start": "08:55", "end": "15:44", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-11-24": {"segments": [{"id": "seed26_149", "activityId": "office", "start": "08:29", "end": "17:15", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-11-25": {"segments": [{"id": "seed26_150", "activityId": "office", "start": "09:23", "end": "18:15", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-11-26": {"segments": [{"id": "seed26_151", "activityId": "office", "start": "09:55", "end": "17:48", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-11-27": {"segments": [{"id": "seed26_152", "activityId": "office", "start": "10:00", "end": "15:00", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-11-30": {"segments": [{"id": "seed26_153", "activityId": "office", "start": "09:11", "end": "16:45", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-12-01": {"segments": [{"id": "seed26_154", "activityId": "office", "start": "09:04", "end": "17:40", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-12-02": {"segments": [{"id": "seed26_155", "activityId": "office", "start": "08:42", "end": "16:42", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-12-03": {"segments": [{"id": "seed26_156", "activityId": "office", "start": "10:02", "end": "18:03", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-12-04": {"segments": [{"id": "seed26_157", "activityId": "office", "start": "09:40", "end": "18:27", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-12-07": {"segments": [{"id": "seed26_158", "activityId": "office", "start": "09:28", "end": "15:28", "breakMin": 0, "note": "", "location": ""}, {"id": "seed26_159", "activityId": "office", "start": "15:28", "end": "19:28", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-12-08": {"segments": [{"id": "seed26_160", "activityId": "vacation", "start": "", "end": "", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-12-09": {"segments": [{"id": "seed26_161", "activityId": "vacation", "start": "", "end": "", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-12-28": {"segments": [{"id": "seed26_162", "activityId": "vacation", "start": "", "end": "", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-12-29": {"segments": [{"id": "seed26_163", "activityId": "vacation", "start": "", "end": "", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-12-30": {"segments": [{"id": "seed26_164", "activityId": "vacation", "start": "", "end": "", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}, "2026-12-31": {"segments": [{"id": "seed26_165", "activityId": "vacation", "start": "", "end": "", "breakMin": 0, "note": "", "location": ""}], "targetOverride": null}};
+
+function applyPreseed2026IfNeeded(forceOverwrite = false) {
+  if (!forceOverwrite && state.settings.preseed2026Applied) return 0;
+  let added = 0;
+  Object.keys(PRESEED_2026_DAYS).forEach(iso => {
+    const existing = state.days[iso];
+    const hasSegs = Boolean(existing && Array.isArray(existing.segments) && existing.segments.length > 0);
+    if (hasSegs && !forceOverwrite) return;
+    state.days[iso] = JSON.parse(JSON.stringify(PRESEED_2026_DAYS[iso]));
+    added++;
+  });
+  state.settings.preseed2026Applied = true;
+  if (!state.settings.trackingStartDate || state.settings.trackingStartDate > '2026-01-19') {
+    state.settings.trackingStartDate = '2026-01-19';
+  }
+  if (added > 0) {
+    saveState();
+    renderAll();
+  }
+  return added;
+}
+
+function openPreseed2026InImportModal() {
+  const flat = [];
+  Object.keys(PRESEED_2026_DAYS).sort().forEach(iso => {
+    (PRESEED_2026_DAYS[iso].segments || []).forEach(s => {
+      flat.push({ date: iso, status: s.activityId, start: s.start, end: s.end, breakMin: s.breakMin || 0, note: s.note || '' });
+    });
+  });
+  openImportModal('excel');
+  finishImportExtraction(flat, 'Zestawienie 2026 ze zdjęć');
+}
 
 /* =====================================================================
    INTELIGENTNY IMPORT: EXCEL (.xlsx / .xls / .csv) + ZDJĘCIE / ZRZUT (AI)
@@ -4230,8 +4269,8 @@ function extractEntriesFrom2DGrid(grid) {
           const h = normalizeTextSimple(row[k]);
           if (k > c + 1 && (h === 'data' || h === 'datum' || h === 'date')) break;
           if (block.statusCol === -1 && (h.includes('status') || h.includes('czynnosc') || h.includes('typ') || h.includes('aktivit'))) block.statusCol = k;
-          else if (block.startCol === -1 && (h === 'wejscie' || h === 'start' || h === 'poczatek' || h === 'od' || h === 'beginn' || h === 'come')) block.startCol = k;
-          else if (block.endCol === -1 && (h === 'wyjscie' || h === 'koniec' || h === 'do' || h === 'ende' || h === 'go')) block.endCol = k;
+          else if (block.startCol === -1 && (h === 'wejscie' || h === 'start' || h === 'poczatek' || h === 'od' || h === 'beginn' || h === 'come' || h === 'kommen')) block.startCol = k;
+          else if (block.endCol === -1 && (h === 'wyjscie' || h === 'koniec' || h === 'do' || h === 'ende' || h === 'go' || h === 'gehen')) block.endCol = k;
           else if (block.breakCol === -1 && (h.includes('przerw') || h.includes('pause') || h.includes('break'))) block.breakCol = k;
           else if (block.noteCol === -1 && (h.includes('notatk') || h.includes('uwag') || h.includes('komentarz') || h.includes('note'))) block.noteCol = k;
         }
@@ -4411,7 +4450,7 @@ async function handlePhotoImportFile(e) {
   }
 
   const hint = (document.getElementById('impPhotoHint')?.value || '').trim();
-  setImportStatus('Przygotowuję zdjęcie i wysyłam do analizy AI Gemini...', '');
+  setImportStatus('Przygotowuję zdjęcie i sprawdzam aktywne modele AI Gemini...', '');
 
   try {
     const b64 = await compressImageForAi(file, 1650);
@@ -4427,12 +4466,41 @@ Każdy obiekt w tablicy ma pola:
 WAŻNE REGUŁY:
 1. Pomiń dni ze statusem "Wolne", weekendy bez pracy oraz puste wiersze ze statusem "Praca", które mają puste godziny albo 0,00 / 00:00.
 2. Zawsze uwzględnij dni oznaczone jako "Urlop", "HomeOffice", "Chorobowe", "Urlop za Święto", nawet jeśli nie mają wpisanych godzin.
-3. Jeśli na obrazie są dwa miesiące obok siebie (np. Listopad i Grudzień), odczytaj OBA miesiące.
-4. Godziny podawaj wyłącznie w formacie zegarowym 24h "HH:MM" (np. "08:03", "17:07").`;
+3. Jeśli na obrazie godziny są w formacie dziesiętnym (np. 8,50 lub 17,25), przelicz je na zegarowy 24h "HH:MM" (np. "08:30", "17:15").
+4. Zwróć WYŁĄCZNIE czystą tablicę JSON.`;
 
-    const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+    let models = [];
+    try {
+      const mResp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+      if (mResp.ok) {
+        const mJson = await mResp.json();
+        const avail = (mJson.models || [])
+          .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+          .map(m => String(m.name || '').replace(/^models\//, ''))
+          .filter(n => /^gemini-/i.test(n) && !/(embedding|tts|audio|imagen|veo|robotics|computer-use|image-generation|aqa|bisociat)/i.test(n));
+        const prio = [
+          'gemini-2.5-flash',
+          'gemini-2.5-flash-lite',
+          'gemini-3-flash-preview',
+          'gemini-3-flash',
+          'gemini-2.5-pro',
+          'gemini-2.0-flash',
+          'gemini-2.0-flash-001',
+          'gemini-2.0-flash-lite',
+          'gemini-flash-latest'
+        ];
+        prio.forEach(p => { if (avail.includes(p) && !models.includes(p)) models.push(p); });
+        avail.forEach(a => { if (/flash/i.test(a) && !models.includes(a)) models.push(a); });
+        avail.forEach(a => { if (/pro/i.test(a) && !models.includes(a)) models.push(a); });
+      }
+    } catch (errM) {}
+    if (!models.length) {
+      models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-2.5-pro', 'gemini-2.0-flash'];
+    }
+    models = models.slice(0, 5);
+
     let textResp = '';
-    let lastErr = '';
+    const errLog = [];
 
     for (const model of models) {
       setImportStatus(`AI (${model}) analizuje obraz...`, '');
@@ -4444,10 +4512,10 @@ WAŻNE REGUŁY:
           contents: [{
             parts: [
               { text: promptText },
-              { inline_data: { mime_type: 'image/jpeg', data: b64 } }
+              { inlineData: { mimeType: 'image/jpeg', data: b64 } }
             ]
           }],
-          generationConfig: { temperature: 0.1, responseMimeType: 'application/json' }
+          generationConfig: { temperature: 0.1 }
         })
       });
 
@@ -4457,13 +4525,15 @@ WAŻNE REGUŁY:
         if (textResp) break;
       } else {
         const errTxt = await resp.text().catch(() => '');
-        lastErr = `HTTP ${resp.status} (${model}): ${errTxt.slice(0, 120)}`;
-        if (resp.status === 400 || resp.status === 403) break;
+        let shortMsg = errTxt.slice(0, 120);
+        try { const ej = JSON.parse(errTxt); if (ej?.error?.message) shortMsg = ej.error.message.slice(0, 140); } catch (e2) {}
+        errLog.push(`${model} (${resp.status}): ${shortMsg}`);
+        if (resp.status === 403 || (resp.status === 400 && /API_KEY_INVALID|API key not valid/i.test(errTxt))) break;
       }
     }
 
     if (!textResp) {
-      setImportStatus('Nie udało się odczytać zdjęcia: ' + (lastErr || 'sprawdź klucz API Gemini'), 'err');
+      setImportStatus('Nie udało się odczytać zdjęcia: ' + (errLog.join(' | ') || 'sprawdź klucz API Gemini'), 'err');
       return;
     }
 
@@ -4636,7 +4706,9 @@ function commitImportedRows() {
     const locOrgKey = readGeminiKeyFromLocalOrganizer();
     if (locOrgKey) { state.settings.geminiApiKey = locOrgKey; saveState(true); }
   }
+  const seededStart = applyPreseed2026IfNeeded(false);
   renderAll();
+  if (seededStart > 0) showToast(`Wczytano ${seededStart} dni z 2026 r.`);
   handleAutoUrlTrigger();
 
   if (fbEnsureReady()) {
