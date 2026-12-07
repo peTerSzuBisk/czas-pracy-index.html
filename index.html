@@ -914,11 +914,12 @@
       <div class="list-row" style="margin-bottom:12px;flex-wrap:wrap;" id="impAiKeyBar">
         <div style="flex:1;min-width:200px;">
           <div class="list-title" style="font-size:12.5px;">Klucz API Gemini (do odczytu zdjęć)</div>
-          <div class="card-sub" id="impAiKeySub">Darmowy klucz z aistudio.google.com/apikey - zapisuje się w Twojej bazie Firebase</div>
+          <div class="card-sub" id="impAiKeySub">Pobiera się automatycznie z bazy Firebase Organizera po zalogowaniu</div>
         </div>
-        <div style="display:flex;gap:6px;align-items:center;flex:1;min-width:210px;">
-          <input type="password" id="impAiKeyInput" class="input" style="padding:7px 10px;font-size:12.5px;" placeholder="AIza..." autocomplete="off" />
+        <div style="display:flex;gap:6px;align-items:center;flex:1;min-width:240px;flex-wrap:wrap;">
+          <input type="password" id="impAiKeyInput" class="input" style="padding:7px 10px;font-size:12.5px;flex:1;min-width:120px;" placeholder="AIza..." autocomplete="off" />
           <button type="button" class="btn btn-soft btn-sm" onclick="saveImportAiKey()">Zapisz</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="fbPullGeminiKeyFromOrganizer(false, true)" title="Pobierz automatycznie klucz zapisany w Organizerze">Z Organizera</button>
         </div>
       </div>
     </div>
@@ -3741,17 +3742,18 @@ function renderSettings() {
           <div class="card-head">
             <div>
               <div class="card-title">Import z Excela / Zdjęcia (AI Gemini)</div>
-              <div class="card-sub">Wczytywanie tabeli z pliku .xlsx/.xls/.csv lub ze zdjęcia grafiku</div>
+              <div class="card-sub">Klucz AI pobiera się automatycznie z bazy Firebase Organizera</div>
             </div>
             <span class="badge ${state.settings.geminiApiKey ? 'b-ok' : 'b-warn'}">${state.settings.geminiApiKey ? 'Klucz AI zapisany' : 'Brak klucza AI'}</span>
           </div>
           <div class="field">
             <label>Klucz API Gemini (do skanowania zdjęć · aistudio.google.com/apikey)</label>
-            <input type="password" id="setGeminiKey" class="input" value="${esc(state.settings.geminiApiKey || '')}" placeholder="Wklej klucz zaczynający się od AIza..." autocomplete="off" />
+            <input type="password" id="setGeminiKey" class="input" value="${esc(state.settings.geminiApiKey || '')}" placeholder="Pobierze się sam z Organizera lub wklej AIza..." autocomplete="off" />
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary btn-sm" style="flex:1;" onclick="openImportModal('excel')">Importuj plik Excel / CSV</button>
-            <button type="button" class="btn btn-soft btn-sm" style="flex:1;" onclick="openImportModal('photo')">Skanuj zdjęcie / zrzut (AI)</button>
+            <button type="button" class="btn btn-primary btn-sm" style="flex:1;" onclick="openImportModal('excel')">Import Excel / CSV</button>
+            <button type="button" class="btn btn-soft btn-sm" style="flex:1;" onclick="openImportModal('photo')">Skanuj zdjęcie (AI)</button>
+            <button type="button" class="btn btn-soft btn-sm" style="flex:1;" onclick="fbPullGeminiKeyFromOrganizer(false, true)">Pobierz klucz z Organizera</button>
           </div>
         </div>
 
@@ -3917,7 +3919,75 @@ function fbStartSync() {
       } catch (e) { fbApplyingRemote = false; }
     }
     setCloudStatus('ok', 'Online');
+    if (!state.settings.geminiApiKey) fbPullGeminiKeyFromOrganizer(true, false);
   }, () => setCloudStatus('err', 'Offline'));
+  if (!state.settings.geminiApiKey) fbPullGeminiKeyFromOrganizer(true, false);
+}
+
+function readGeminiKeyFromLocalOrganizer() {
+  try {
+    const raw = localStorage.getItem('pt_organizer_budget_v3');
+    if (!raw) return '';
+    const parsed = JSON.parse(raw);
+    return (parsed && typeof parsed.geminiApiKey === 'string') ? parsed.geminiApiKey.trim() : '';
+  } catch (e) {
+    return '';
+  }
+}
+
+function applyFetchedOrganizerKey(key, silent) {
+  if (!key) return '';
+  const changed = state.settings.geminiApiKey !== key;
+  state.settings.geminiApiKey = key;
+  if (changed) saveState();
+  const impInp = document.getElementById('impAiKeyInput');
+  if (impInp) impInp.value = key;
+  const impSub = document.getElementById('impAiKeySub');
+  if (impSub) impSub.textContent = 'Klucz API Gemini pobrany automatycznie z bazy Organizera - gotowy do skanowania';
+  const setInp = document.getElementById('setGeminiKey');
+  if (setInp) setInp.value = key;
+  if (ui.tab === 'settings') renderSettings();
+  if (!silent || changed) showToast('Pobrano klucz Gemini z bazy Organizera');
+  return key;
+}
+
+async function fbPullGeminiKeyFromOrganizer(silent = true, force = false) {
+  if (!force && state.settings.geminiApiKey && state.settings.geminiApiKey.trim()) {
+    return state.settings.geminiApiKey.trim();
+  }
+
+  // 1. Odczyt bezpośrednio z bazy Firebase Organizera (kolekcja dom / dokument budget)
+  if (fbDb && fbUser) {
+    try {
+      const snap = await fbDb.collection('dom').doc('budget').get();
+      if (snap.exists) {
+        const d = snap.data() || {};
+        let found = '';
+        if (typeof d.payload === 'string') {
+          try {
+            const p = JSON.parse(d.payload);
+            if (p && typeof p.geminiApiKey === 'string') found = p.geminiApiKey.trim();
+          } catch (e) {}
+        }
+        if (!found && typeof d.geminiApiKey === 'string') found = d.geminiApiKey.trim();
+        if (found) return applyFetchedOrganizerKey(found, silent);
+      }
+    } catch (e) {}
+  }
+
+  // 2. Fallback: wspólny localStorage na tej samej domenie (peterszubisk.github.io)
+  const localKey = readGeminiKeyFromLocalOrganizer();
+  if (localKey) return applyFetchedOrganizerKey(localKey, silent);
+
+  if (!silent) {
+    if (!fbUser) {
+      showToast('Zaloguj się do chmury Firebase, aby pobrać klucz z Organizera');
+      document.getElementById('authOverlay').classList.remove('hidden');
+    } else {
+      showToast('Nie znaleziono zapisanego klucza Gemini w bazie Organizera');
+    }
+  }
+  return '';
 }
 
 
@@ -3934,12 +4004,13 @@ function openImportModal(tab = 'excel') {
   if (keySub) {
     keySub.textContent = state.settings.geminiApiKey
       ? 'Klucz API Gemini jest zapisany i gotowy do skanowania zdjęć'
-      : 'Darmowy klucz z aistudio.google.com/apikey - zapisuje się w Twojej bazie Firebase';
+      : 'Pobiera się automatycznie z bazy Firebase Organizera po zalogowaniu';
   }
   const ov = document.getElementById('impOverwriteExisting');
   if (ov) ov.checked = false;
   renderImportPreview();
   openModal('modalImport');
+  if (!state.settings.geminiApiKey) fbPullGeminiKeyFromOrganizer(true, false);
 }
 
 function setImportTab(tab) {
@@ -3949,6 +4020,7 @@ function setImportTab(tab) {
   document.getElementById('impTabPhotoBtn').classList.toggle('active', !isEx);
   document.getElementById('impPanelExcel').style.display = isEx ? 'block' : 'none';
   document.getElementById('impPanelPhoto').style.display = isEx ? 'none' : 'block';
+  if (!isEx && !state.settings.geminiApiKey) fbPullGeminiKeyFromOrganizer(true, false);
 }
 
 function setImportStatus(msg, cls = '') {
@@ -4000,7 +4072,6 @@ function mapImportedStatus(rawStatus, hasTimes = false) {
   const s = normalizeTextSimple(rawStatus);
   if (!s) return hasTimes ? 'office' : null;
 
-  // Najpierw sprawdź własne statusy użytkownika po dokładnej nazwie
   const exactCustom = state.activities.find(a => normalizeTextSimple(a.name) === s || a.id === s);
   if (exactCustom) return exactCustom.id;
 
@@ -4026,11 +4097,8 @@ function mapImportedStatus(rawStatus, hasTimes = false) {
 
 function parseFlexibleDate(val) {
   if (val === null || val === undefined || val === '') return '';
-  if (val instanceof Date && !isNaN(val.getTime())) {
-    return toISO(val);
-  }
+  if (val instanceof Date && !isNaN(val.getTime())) return toISO(val);
   if (typeof val === 'number' && val > 40000 && val < 60000) {
-    // Excel serial date (UTC to prevent timezone day shift)
     const ms = Math.round((val - 25569) * 86400 * 1000);
     const d = new Date(ms);
     if (!isNaN(d.getTime())) {
@@ -4038,7 +4106,6 @@ function parseFlexibleDate(val) {
     }
   }
   const s = String(val).trim();
-  // YYYY-MM-DD or YYYY/MM/DD or YYYY.MM.DD
   let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
   if (m) {
     const y = Number(m[1]), mo = Number(m[2]), da = Number(m[3]);
@@ -4046,7 +4113,6 @@ function parseFlexibleDate(val) {
       return `${y}-${String(mo).padStart(2, '0')}-${String(da).padStart(2, '0')}`;
     }
   }
-  // DD.MM.YYYY or DD-MM-YYYY or DD/MM/YYYY
   m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
   if (m) {
     const da = Number(m[1]), mo = Number(m[2]), y = Number(m[3]);
@@ -4066,12 +4132,10 @@ function parseFlexibleTime(val) {
   }
   if (typeof val === 'number') {
     if (!isFinite(val) || val <= 0) return '';
-    // Excel fraction of day (0..1)
     if (val > 0 && val < 1) {
       const mins = Math.round(val * 1440);
       return mins > 0 ? minToTime(mins) : '';
     }
-    // Decimal hours (e.g. 8.05 or 17.12)
     if (val >= 1 && val < 24) {
       const mins = Math.round(val * 60);
       return minToTime(mins);
@@ -4108,7 +4172,6 @@ function normalizeImportedCandidates(rawList) {
     if (!actId) return;
 
     const act = getActivity(actId);
-    // Pomiń puste wiersze pracy bez żadnych godzin (np. przyszłe dni grudnia z Excela)
     if ((act.mode === 'work' || act.mode === 'private_exit') && !start && !end) {
       if (actId === 'homeoffice') {
         start = '08:00';
@@ -4152,7 +4215,6 @@ function extractEntriesFrom2DGrid(grid) {
   const found = [];
   if (!Array.isArray(grid) || !grid.length) return found;
 
-  // Krok 1: Szukamy wszystkich bloków nagłówkowych zawierających kolumnę "Data" (obsługuje miesiące obok siebie!)
   const headerBlocks = [];
   const maxHeaderScan = Math.min(grid.length, 40);
 
@@ -4162,7 +4224,6 @@ function extractEntriesFrom2DGrid(grid) {
     for (let c = 0; c < row.length; c++) {
       const cell = normalizeTextSimple(row[c]);
       if (cell === 'data' || cell === 'datum' || cell === 'date') {
-        // Zbadaj kolumny na prawo (max 14 kolumn dla jednego bloku miesiąca)
         const block = { headerRow: r, dateCol: c, statusCol: -1, startCol: -1, endCol: -1, breakCol: -1, noteCol: -1 };
         const endC = Math.min(row.length, c + 15);
         for (let k = c + 1; k < endC; k++) {
@@ -4188,25 +4249,19 @@ function extractEntriesFrom2DGrid(grid) {
         if (!Array.isArray(row)) continue;
         const iso = parseFlexibleDate(row[b.dateCol]);
         if (!iso) continue;
-        const statusVal = b.statusCol !== -1 ? row[b.statusCol] : '';
-        const startVal = b.startCol !== -1 ? row[b.startCol] : '';
-        const endVal = b.endCol !== -1 ? row[b.endCol] : '';
-        const brkVal = b.breakCol !== -1 ? row[b.breakCol] : 0;
-        const noteVal = b.noteCol !== -1 ? row[b.noteCol] : '';
         found.push({
           date: iso,
-          status: statusVal,
-          start: startVal,
-          end: endVal,
-          breakMin: brkVal,
-          note: noteVal
+          status: b.statusCol !== -1 ? row[b.statusCol] : '',
+          start: b.startCol !== -1 ? row[b.startCol] : '',
+          end: b.endCol !== -1 ? row[b.endCol] : '',
+          breakMin: b.breakCol !== -1 ? row[b.breakCol] : 0,
+          note: b.noteCol !== -1 ? row[b.noteCol] : ''
         });
       }
     });
     return found;
   }
 
-  // Krok 2 (fallback bez nagłówków): szukaj wierszy zaczynających się od daty
   for (let r = 0; r < grid.length; r++) {
     const row = grid[r];
     if (!Array.isArray(row)) continue;
@@ -4294,7 +4349,6 @@ function handleExcelImportFile(e) {
           rawAll = rawAll.concat(extracted);
         });
       } else {
-        // Fallback offline dla eksportów HTML-.xls
         const txt = new TextDecoder('utf-8').decode(ev.target.result);
         if (txt.includes('<table')) {
           const doc = new DOMParser().parseFromString(txt, 'text/html');
@@ -4341,9 +4395,14 @@ async function handlePhotoImportFile(e) {
   e.target.value = '';
   if (!file) return;
 
-  const apiKey = (state.settings.geminiApiKey || document.getElementById('impAiKeyInput')?.value || '').trim();
+  let apiKey = (state.settings.geminiApiKey || document.getElementById('impAiKeyInput')?.value || '').trim();
   if (!apiKey) {
-    setImportStatus('Wklej najpierw swój klucz API Gemini powyżej i kliknij „Zapisz”, aby skanować zdjęcia.', 'err');
+    setImportStatus('Szukam zapisanego klucza Gemini w bazie Organizera...', '');
+    const fetched = await fbPullGeminiKeyFromOrganizer(true, false);
+    apiKey = (fetched || state.settings.geminiApiKey || '').trim();
+  }
+  if (!apiKey) {
+    setImportStatus('Zaloguj się do chmury Firebase (lub wklej klucz API Gemini powyżej i kliknij „Zapisz”), aby skanować zdjęcia.', 'err');
     return;
   }
   if (apiKey !== state.settings.geminiApiKey) {
@@ -4529,7 +4588,6 @@ function commitImportedRows() {
   if (!toImport.length) { showToast('Zaznacz przynajmniej jeden wiersz do importu'); return; }
   const overwrite = Boolean(document.getElementById('impOverwriteExisting')?.checked);
 
-  // Grupuj po dacie, żeby wiele wpisów z tego samego dnia trafiło razem
   const byDate = {};
   toImport.forEach(r => {
     if (!byDate[r.date]) byDate[r.date] = [];
@@ -4574,6 +4632,10 @@ function commitImportedRows() {
 }
 
 (function initApp() {
+  if (!state.settings.geminiApiKey) {
+    const locOrgKey = readGeminiKeyFromLocalOrganizer();
+    if (locOrgKey) { state.settings.geminiApiKey = locOrgKey; saveState(true); }
+  }
   renderAll();
   handleAutoUrlTrigger();
 
